@@ -17,7 +17,8 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getUniversityGradingEngine } from "@/lib/grading";
+import type { OptimisticSubjectPayload } from "@/lib/optimistic/dashboard";
+import type { SubjectInput } from "@/lib/supabase/mutations";
 import type { Semester, Subject, UniversitySlug } from "@/types/grading";
 import { AddSubjectDialog } from "./add-subject-dialog";
 import { DeleteSemesterDialog } from "./delete-semester-dialog";
@@ -28,10 +29,22 @@ import { EditSubjectDialog } from "./edit-subject-dialog";
 interface SemesterListProps {
 	semesters: Semester[];
 	university: UniversitySlug;
+	onUpdateSemester?: (semesterId: string, name: string) => void;
+	onDeleteSemester?: (semesterId: string) => void;
+	onCreateSubject?: (semesterId: string, data: SubjectInput) => void;
+	onUpdateSubject?: (subjectId: string, semesterId: string, data: OptimisticSubjectPayload) => void;
+	onDeleteSubject?: (subjectId: string, semesterId: string) => void;
 }
 
-export function SemesterList({ semesters, university }: SemesterListProps) {
-	const _engine = getUniversityGradingEngine(university);
+export function SemesterList({
+	semesters,
+	university,
+	onUpdateSemester,
+	onDeleteSemester,
+	onCreateSubject,
+	onUpdateSubject,
+	onDeleteSubject,
+}: SemesterListProps) {
 	const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
 	const [deletingSemester, setDeletingSemester] = useState<Semester | null>(null);
 	const [editingSubject, setEditingSubject] = useState<{
@@ -67,6 +80,7 @@ export function SemesterList({ semesters, university }: SemesterListProps) {
 			<div className="space-y-3">
 				{semesters.map((semester, index) => {
 					const isCurrentExpanded = activeSemesterId === semester.id;
+					const isSemesterPending = semester.id.startsWith("optimistic-");
 
 					return (
 						<div
@@ -92,8 +106,13 @@ export function SemesterList({ semesters, university }: SemesterListProps) {
 										<span className="text-xs font-bold text-gray-500">{index + 1}</span>
 									</div>
 									<div>
-										<h4 className="text-xs font-bold whitespace-nowrap text-gray-900 sm:text-sm">
-											{semester.name}
+										<h4 className="flex items-center gap-2 text-xs font-bold whitespace-nowrap text-gray-900 sm:text-sm">
+											<span>{semester.name}</span>
+											{isSemesterPending && (
+												<span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
+													Syncing…
+												</span>
+											)}
 										</h4>
 										<p className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
 											{semester.year}
@@ -111,44 +130,46 @@ export function SemesterList({ semesters, university }: SemesterListProps) {
 									</span>
 
 									{/* Options Dropdown */}
-									<DropdownMenu>
-										<DropdownMenuTrigger asChild>
-											<button
-												type="button"
-												className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-slate-200/50"
-												aria-label="More options"
-												onClick={(e) => e.stopPropagation()}
+									{!isSemesterPending && (
+										<DropdownMenu>
+											<DropdownMenuTrigger asChild>
+												<button
+													type="button"
+													className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-slate-200/50"
+													aria-label="More options"
+													onClick={(e) => e.stopPropagation()}
+												>
+													<MoreVertical className="h-4 w-4" />
+												</button>
+											</DropdownMenuTrigger>
+											<DropdownMenuContent
+												align="end"
+												className="z-50 min-w-[140px] rounded-xl border-gray-200 bg-white shadow-lg"
 											>
-												<MoreVertical className="h-4 w-4" />
-											</button>
-										</DropdownMenuTrigger>
-										<DropdownMenuContent
-											align="end"
-											className="z-50 min-w-[140px] rounded-xl border-gray-200 bg-white shadow-lg"
-										>
-											<DropdownMenuItem
-												onClick={(e) => {
-													e.stopPropagation();
-													setEditingSemester(semester);
-												}}
-												className="cursor-pointer rounded-lg text-sm"
-											>
-												<Pencil className="mr-2 h-4 w-4 text-gray-400" />
-												Edit
-											</DropdownMenuItem>
-											<DropdownMenuItem
-												variant="destructive"
-												onClick={(e) => {
-													e.stopPropagation();
-													setDeletingSemester(semester);
-												}}
-												className="cursor-pointer rounded-lg text-sm"
-											>
-												<Trash2 className="mr-2 h-4 w-4" />
-												Delete
-											</DropdownMenuItem>
-										</DropdownMenuContent>
-									</DropdownMenu>
+												<DropdownMenuItem
+													onClick={(e) => {
+														e.stopPropagation();
+														setEditingSemester(semester);
+													}}
+													className="cursor-pointer rounded-lg text-sm"
+												>
+													<Pencil className="mr-2 h-4 w-4 text-gray-400" />
+													Edit
+												</DropdownMenuItem>
+												<DropdownMenuItem
+													variant="destructive"
+													onClick={(e) => {
+														e.stopPropagation();
+														setDeletingSemester(semester);
+													}}
+													className="cursor-pointer rounded-lg text-sm"
+												>
+													<Trash2 className="mr-2 h-4 w-4" />
+													Delete
+												</DropdownMenuItem>
+											</DropdownMenuContent>
+										</DropdownMenu>
+									)}
 
 									{/* Expand/Collapse Chevron Indicator */}
 									<ChevronDown className="t-acc-chevron h-4.5 w-4.5 text-gray-400" />
@@ -163,101 +184,118 @@ export function SemesterList({ semesters, university }: SemesterListProps) {
 											<p className="mb-3 text-sm text-gray-500">
 												No subjects added to this semester yet
 											</p>
-											<AddSubjectDialog
-												semesterId={semester.id}
-												semesterName={semester.name}
-												university={university}
-												trigger={
-													<Button
-														variant="ghost"
-														size="sm"
-														className="text-primary hover:text-primary-700 hover:bg-primary-50 h-8 text-xs font-bold"
-													>
-														Add subject
-														<ChevronRight className="ml-1 h-3.5 w-3.5" />
-													</Button>
-												}
-											/>
+											{!isSemesterPending && (
+												<AddSubjectDialog
+													semesterId={semester.id}
+													semesterName={semester.name}
+													university={university}
+													onCreateSubject={onCreateSubject}
+													trigger={
+														<Button
+															variant="ghost"
+															size="sm"
+															className="text-primary hover:text-primary-700 hover:bg-primary-50 h-8 text-xs font-bold"
+														>
+															Add subject
+															<ChevronRight className="ml-1 h-3.5 w-3.5" />
+														</Button>
+													}
+												/>
+											)}
 										</div>
 									) : (
 										<div className="space-y-2">
-											{semester.subjects.map((subject) => (
-												<div
-													key={subject.id}
-													className="group/subject flex items-center justify-between rounded-xl border border-slate-200/50 bg-slate-50/50 px-4 py-3 text-sm shadow-[inset_0_1px_0_#ffffff] transition-colors hover:bg-slate-50"
-												>
-													<span className="flex-1 truncate font-semibold text-gray-700">
-														{subject.name}
-													</span>
-													<div className="flex items-center gap-3">
-														<span className="icon-skeuo-raised text-blue-650 rounded-lg px-2.5 py-1 text-xs font-extrabold">
-															{subject.letter_grade}
-														</span>
-														<span className="text-xs font-bold tracking-wider text-gray-400 uppercase">
-															{subject.credit_hours} CH
-														</span>
-														<DropdownMenu>
-															<DropdownMenuTrigger asChild>
-																<button
-																	type="button"
-																	className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-gray-400 opacity-0 transition-opacity group-hover/subject:opacity-100 hover:bg-gray-200"
-																	aria-label="Subject options"
-																	onClick={(e) => e.stopPropagation()}
-																>
-																	<MoreVertical className="h-3.5 w-3.5" />
-																</button>
-															</DropdownMenuTrigger>
-															<DropdownMenuContent
-																align="end"
-																className="z-50 min-w-[110px] rounded-xl border-gray-200 bg-white shadow-lg"
-															>
-																<DropdownMenuItem
-																	onClick={(e) => {
-																		e.stopPropagation();
-																		setEditingSubject({
-																			subject,
-																			semesterId: semester.id,
-																		});
-																	}}
-																	className="cursor-pointer rounded-lg text-xs"
-																>
-																	<Pencil className="mr-2 h-3.5 w-3.5 text-gray-400" />
-																	Edit
-																</DropdownMenuItem>
-																<DropdownMenuItem
-																	variant="destructive"
-																	onClick={(e) => {
-																		e.stopPropagation();
-																		setDeletingSubject({
-																			subject,
-																			semesterId: semester.id,
-																		});
-																	}}
-																	className="cursor-pointer rounded-lg text-xs"
-																>
-																	<Trash2 className="mr-2 h-3.5 w-3.5" />
-																	Delete
-																</DropdownMenuItem>
-															</DropdownMenuContent>
-														</DropdownMenu>
-													</div>
-												</div>
-											))}
+											{semester.subjects.map((subject) => {
+												const isSubjectPending = subject.id.startsWith("optimistic-");
 
-											<AddSubjectDialog
-												semesterId={semester.id}
-												semesterName={semester.name}
-												university={university}
-												trigger={
-													<button
-														type="button"
-														className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl border border-dashed border-slate-200 py-2.5 text-xs font-bold text-slate-500 transition-colors duration-200 ease-out hover:border-blue-400/50 hover:bg-blue-50/20 hover:text-blue-600"
+												return (
+													<div
+														key={subject.id}
+														className="group/subject flex items-center justify-between rounded-xl border border-slate-200/50 bg-slate-50/50 px-4 py-3 text-sm shadow-[inset_0_1px_0_#ffffff] transition-colors hover:bg-slate-50"
 													>
-														<Plus className="h-3.5 w-3.5" />
-														Add Subject
-													</button>
-												}
-											/>
+														<span className="flex flex-1 items-center gap-2 truncate font-semibold text-gray-700">
+															<span className="truncate">{subject.name}</span>
+															{isSubjectPending && (
+																<span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
+																	Syncing…
+																</span>
+															)}
+														</span>
+														<div className="flex items-center gap-3">
+															<span className="icon-skeuo-raised text-blue-650 rounded-lg px-2.5 py-1 text-xs font-extrabold">
+																{subject.letter_grade}
+															</span>
+															<span className="text-xs font-bold tracking-wider text-gray-400 uppercase">
+																{subject.credit_hours} CH
+															</span>
+															{!isSubjectPending && (
+																<DropdownMenu>
+																	<DropdownMenuTrigger asChild>
+																		<button
+																			type="button"
+																			className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-gray-400 opacity-0 transition-opacity group-hover/subject:opacity-100 hover:bg-gray-200"
+																			aria-label="Subject options"
+																			onClick={(e) => e.stopPropagation()}
+																		>
+																			<MoreVertical className="h-3.5 w-3.5" />
+																		</button>
+																	</DropdownMenuTrigger>
+																	<DropdownMenuContent
+																		align="end"
+																		className="z-50 min-w-[110px] rounded-xl border-gray-200 bg-white shadow-lg"
+																	>
+																		<DropdownMenuItem
+																			onClick={(e) => {
+																				e.stopPropagation();
+																				setEditingSubject({
+																					subject,
+																					semesterId: semester.id,
+																				});
+																			}}
+																			className="cursor-pointer rounded-lg text-xs"
+																		>
+																			<Pencil className="mr-2 h-3.5 w-3.5 text-gray-400" />
+																			Edit
+																		</DropdownMenuItem>
+																		<DropdownMenuItem
+																			variant="destructive"
+																			onClick={(e) => {
+																				e.stopPropagation();
+																				setDeletingSubject({
+																					subject,
+																					semesterId: semester.id,
+																				});
+																			}}
+																			className="cursor-pointer rounded-lg text-xs"
+																		>
+																			<Trash2 className="mr-2 h-3.5 w-3.5" />
+																			Delete
+																		</DropdownMenuItem>
+																	</DropdownMenuContent>
+																</DropdownMenu>
+															)}
+														</div>
+													</div>
+												);
+											})}
+
+											{!isSemesterPending && (
+												<AddSubjectDialog
+													semesterId={semester.id}
+													semesterName={semester.name}
+													university={university}
+													onCreateSubject={onCreateSubject}
+													trigger={
+														<button
+															type="button"
+															className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl border border-dashed border-slate-200 py-2.5 text-xs font-bold text-slate-500 transition-colors duration-200 ease-out hover:border-blue-400/50 hover:bg-blue-50/20 hover:text-blue-600"
+														>
+															<Plus className="h-3.5 w-3.5" />
+															Add Subject
+														</button>
+													}
+												/>
+											)}
 										</div>
 									)}
 								</div>
@@ -274,6 +312,7 @@ export function SemesterList({ semesters, university }: SemesterListProps) {
 					currentName={editingSemester.name}
 					open={!!editingSemester}
 					onOpenChange={(open) => !open && setEditingSemester(null)}
+					onUpdateSemester={onUpdateSemester}
 				/>
 			) : null}
 
@@ -284,6 +323,7 @@ export function SemesterList({ semesters, university }: SemesterListProps) {
 					subjectCount={deletingSemester.subjects.length}
 					open={!!deletingSemester}
 					onOpenChange={(open) => !open && setDeletingSemester(null)}
+					onDeleteSemester={onDeleteSemester}
 				/>
 			) : null}
 
@@ -295,6 +335,7 @@ export function SemesterList({ semesters, university }: SemesterListProps) {
 					university={university}
 					open={!!editingSubject}
 					onOpenChange={(open) => !open && setEditingSubject(null)}
+					onUpdateSubject={onUpdateSubject}
 				/>
 			) : null}
 
@@ -305,6 +346,7 @@ export function SemesterList({ semesters, university }: SemesterListProps) {
 					semesterId={deletingSubject.semesterId}
 					open={!!deletingSubject}
 					onOpenChange={(open) => !open && setDeletingSubject(null)}
+					onDeleteSubject={onDeleteSubject}
 				/>
 			) : null}
 		</>

@@ -24,6 +24,7 @@ const state = {
 	revalidateCalls: [] as string[],
 	updateTagCalls: [] as string[],
 	dbCalls: [] as DbCall[],
+	rpcCalls: [] as Array<{ fn: string; args: Record<string, unknown> }>,
 	claimsResult: { data: null, error: null } as ClaimsResult,
 	exchangeResult: {
 		data: {
@@ -151,6 +152,19 @@ mock.module("@supabase/ssr", {
 				exchangeCodeForSession: async () => state.exchangeResult,
 			},
 			from: (table: string) => createQueryBuilder(table),
+			rpc: async (fn: string, args: Record<string, unknown>) => {
+				state.rpcCalls.push({ fn, args });
+				return {
+					data: {
+						id: "sem-3",
+						user_id: "user-abc",
+						name: args.p_name,
+						semester_number: 3,
+						year: args.p_year,
+					},
+					error: null,
+				};
+			},
 		}),
 	},
 });
@@ -159,6 +173,19 @@ mock.module("@supabase/supabase-js", {
 	namedExports: {
 		createClient: () => ({
 			from: (table: string) => createQueryBuilder(table),
+			rpc: async (fn: string, args: Record<string, unknown>) => {
+				state.rpcCalls.push({ fn, args });
+				return {
+					data: {
+						id: "sem-3",
+						user_id: "user-abc",
+						name: args.p_name,
+						semester_number: 3,
+						year: args.p_year,
+					},
+					error: null,
+				};
+			},
 		}),
 	},
 });
@@ -174,6 +201,7 @@ describe("queries and mutations claims boundary", () => {
 		state.revalidateCalls = [];
 		state.updateTagCalls = [];
 		state.dbCalls = [];
+		state.rpcCalls = [];
 		state.claimsResult = {
 			data: {
 				claims: {
@@ -222,27 +250,19 @@ describe("queries and mutations claims boundary", () => {
 		assert.equal(state.getUserCalls, 0);
 	});
 
-	it("createSemester authenticates via getClaims and scopes insert to claims.sub", async () => {
-		state.tableHandlers.semesters = {
-			select: async () => ({ data: { semester_number: 2 }, error: null }),
-			insert: async () => ({ error: null }),
-		};
-
+	it("createSemester authenticates via getClaims and executes single-hop RPC", async () => {
 		await mutations.createSemester("Spring 2026");
 
-		const insertCall = state.dbCalls.find((c) => c.table === "semesters" && c.action === "insert");
-		assert.ok(insertCall);
-		assert.equal((insertCall.payload as Record<string, unknown>).user_id, "user-abc");
-		assert.equal((insertCall.payload as Record<string, unknown>).semester_number, 3);
+		assert.equal(state.dbCalls.length, 0);
+		assert.equal(state.rpcCalls.length, 1);
+		assert.equal(state.rpcCalls[0].fn, "create_semester_next");
+		assert.equal(state.rpcCalls[0].args.p_name, "Spring 2026");
 		assert.deepEqual(state.revalidateCalls, []);
 		assert.deepEqual(state.updateTagCalls, ["user-data:user-abc"]);
 		assert.equal(state.getUserCalls, 0);
 	});
 
 	it("createSubject uses claims.sub and claims.user_metadata.university without calling getUser", async () => {
-		state.tableHandlers.semesters = {
-			select: async () => ({ data: { id: "sem-1" }, error: null }),
-		};
 		state.tableHandlers.subjects = {
 			insert: async () => ({ error: null }),
 		};
@@ -254,6 +274,7 @@ describe("queries and mutations claims boundary", () => {
 			credit_hours: 3,
 		});
 
+		assert.equal(state.dbCalls.length, 1);
 		const insertCall = state.dbCalls.find((c) => c.table === "subjects" && c.action === "insert");
 		assert.ok(insertCall);
 		assert.equal((insertCall.payload as Record<string, unknown>).letter_grade, "A");

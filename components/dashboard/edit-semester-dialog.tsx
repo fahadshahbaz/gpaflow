@@ -21,6 +21,7 @@ interface EditSemesterDialogProps {
 	currentName: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	onUpdateSemester?: (semesterId: string, name: string) => void;
 }
 
 export function EditSemesterDialog({
@@ -28,6 +29,7 @@ export function EditSemesterDialog({
 	currentName,
 	open,
 	onOpenChange,
+	onUpdateSemester,
 }: EditSemesterDialogProps) {
 	const [name, setName] = useState(currentName);
 	const [loading, setLoading] = useState(false);
@@ -37,6 +39,14 @@ export function EditSemesterDialog({
 		e.preventDefault();
 		if (!name.trim() || name === currentName) {
 			onOpenChange(false);
+			return;
+		}
+
+		if (onUpdateSemester) {
+			const trimmedName = name.trim();
+			setError(null);
+			onOpenChange(false);
+			onUpdateSemester(semesterId, trimmedName);
 			return;
 		}
 

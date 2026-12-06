@@ -19,6 +19,7 @@ interface DeleteSemesterDialogProps {
 	subjectCount: number;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	onDeleteSemester?: (semesterId: string) => void;
 }
 
 export function DeleteSemesterDialog({
@@ -27,11 +28,19 @@ export function DeleteSemesterDialog({
 	subjectCount,
 	open,
 	onOpenChange,
+	onDeleteSemester,
 }: DeleteSemesterDialogProps) {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	async function handleDelete() {
+		if (onDeleteSemester) {
+			setError(null);
+			onOpenChange(false);
+			onDeleteSemester(semesterId);
+			return;
+		}
+
 		setLoading(true);
 		setError(null);
 

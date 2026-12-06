@@ -19,6 +19,7 @@ interface DeleteSubjectDialogProps {
 	semesterId: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	onDeleteSubject?: (subjectId: string, semesterId: string) => void;
 }
 
 export function DeleteSubjectDialog({
@@ -27,11 +28,19 @@ export function DeleteSubjectDialog({
 	semesterId,
 	open,
 	onOpenChange,
+	onDeleteSubject,
 }: DeleteSubjectDialogProps) {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	async function handleDelete() {
+		if (onDeleteSubject) {
+			setError(null);
+			onOpenChange(false);
+			onDeleteSubject(subjectId, semesterId);
+			return;
+		}
+
 		setLoading(true);
 		setError(null);
 

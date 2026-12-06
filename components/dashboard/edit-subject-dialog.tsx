@@ -14,6 +14,7 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { getUniversityGradingEngine } from "@/lib/grading";
+import type { OptimisticSubjectPayload } from "@/lib/optimistic/dashboard";
 import { updateSubject } from "@/lib/supabase/mutations";
 import type { UniversitySlug } from "@/types/grading";
 
@@ -29,6 +30,7 @@ interface EditSubjectDialogProps {
 	university: UniversitySlug;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	onUpdateSubject?: (subjectId: string, semesterId: string, data: OptimisticSubjectPayload) => void;
 }
 
 export function EditSubjectDialog({
@@ -37,6 +39,7 @@ export function EditSubjectDialog({
 	university,
 	open,
 	onOpenChange,
+	onUpdateSubject,
 }: EditSubjectDialogProps) {
 	const [name, setName] = useState(subject.name);
 	const [marks, setMarks] = useState(String(subject.obtained_marks));
@@ -117,6 +120,19 @@ export function EditSubjectDialog({
 
 		if (Number.isNaN(creditHoursNum) || creditHoursNum < 1 || creditHoursNum > maxCredits) {
 			setError(`Credit hours must be between 1 and ${maxCredits}`);
+			return;
+		}
+
+		if (onUpdateSubject) {
+			const payload: OptimisticSubjectPayload = {
+				name: trimmedName,
+				obtained_marks: marksNum,
+				total_marks: showTotalMarks ? totalMarksNum : undefined,
+				credit_hours: creditHoursNum,
+			};
+			setError(null);
+			onOpenChange(false);
+			onUpdateSubject(subject.id, semesterId, payload);
 			return;
 		}
 

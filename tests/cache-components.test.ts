@@ -207,6 +207,7 @@ mock.module("@supabase/ssr", {
 				refreshSession: async () => state.refreshSessionResult,
 			},
 			from: (table: string) => createQueryBuilder("ssr", table),
+			rpc: async () => ({ data: { id: "sem-new", semester_number: 2 }, error: null }),
 		}),
 	},
 });

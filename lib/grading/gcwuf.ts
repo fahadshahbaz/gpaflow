@@ -152,6 +152,13 @@ const QUALITY_POINTS_TABLE: Record<number, Record<number, number>> = {
 	},
 };
 
+const MAX_QUALITY_POINTS_KEYS: Record<number, number> = Object.fromEntries(
+	Object.entries(QUALITY_POINTS_TABLE).map(([creditHour, table]) => [
+		Number(creditHour),
+		Math.max(...Object.keys(table).map(Number)),
+	]),
+);
+
 export function getQualityPoints(
 	obtainedMarks: number,
 	creditHours: number,
@@ -176,12 +183,7 @@ export function getQualityPoints(
 	const table = QUALITY_POINTS_TABLE[creditHours];
 	if (!table) return 0;
 
-	// Handle marks exceeding the capped maximum in the table
-	const keys = Object.keys(table)
-		.map(Number)
-		.sort((a, b) => a - b);
-	const maxKey = keys[keys.length - 1];
-
+	const maxKey = MAX_QUALITY_POINTS_KEYS[creditHours];
 	if (lookupKey >= maxKey) {
 		return table[maxKey];
 	}

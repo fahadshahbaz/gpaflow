@@ -19,7 +19,13 @@ import { createSemester } from "@/lib/supabase/mutations";
 
 const MAX_SEMESTERS = 8;
 
-export function AddSemesterDialog({ semesterCount = 0 }: { semesterCount?: number }) {
+export function AddSemesterDialog({
+	semesterCount = 0,
+	onCreateSemester,
+}: {
+	semesterCount?: number;
+	onCreateSemester?: (name: string) => void;
+}) {
 	const isMaxReached = semesterCount >= MAX_SEMESTERS;
 	const [open, setOpen] = useState(false);
 	const [name, setName] = useState("");
@@ -29,6 +35,15 @@ export function AddSemesterDialog({ semesterCount = 0 }: { semesterCount?: numbe
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		if (!name.trim()) return;
+
+		if (onCreateSemester) {
+			const trimmedName = name.trim();
+			setOpen(false);
+			setName("");
+			setError(null);
+			onCreateSemester(trimmedName);
+			return;
+		}
 
 		setLoading(true);
 		setError(null);

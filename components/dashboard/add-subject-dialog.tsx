@@ -16,7 +16,7 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { getUniversityGradingEngine } from "@/lib/grading";
-import { createSubject } from "@/lib/supabase/mutations";
+import { createSubject, type SubjectInput } from "@/lib/supabase/mutations";
 import type { UniversitySlug } from "@/types/grading";
 
 interface AddSubjectDialogProps {
@@ -24,6 +24,7 @@ interface AddSubjectDialogProps {
 	semesterName: string;
 	university: UniversitySlug;
 	trigger?: React.ReactNode;
+	onCreateSubject?: (semesterId: string, data: SubjectInput) => void;
 }
 
 export function AddSubjectDialog({
@@ -31,6 +32,7 @@ export function AddSubjectDialog({
 	semesterName,
 	university,
 	trigger,
+	onCreateSubject,
 }: AddSubjectDialogProps) {
 	const [open, setOpen] = useState(false);
 	const [name, setName] = useState("");
@@ -112,6 +114,19 @@ export function AddSubjectDialog({
 
 		if (Number.isNaN(creditHoursNum) || creditHoursNum < 1 || creditHoursNum > maxCredits) {
 			setError(`Credit hours must be between 1 and ${maxCredits}`);
+			return;
+		}
+
+		if (onCreateSubject) {
+			const payload: SubjectInput = {
+				name: trimmedName,
+				obtained_marks: marksNum,
+				total_marks: showTotalMarks ? totalMarksNum : undefined,
+				credit_hours: creditHoursNum,
+			};
+			setOpen(false);
+			resetForm();
+			onCreateSubject(semesterId, payload);
 			return;
 		}
 

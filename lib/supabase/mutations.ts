@@ -1,11 +1,10 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { getUniversityGradingEngine } from "@/lib/grading";
+import { getUniversityGradingEngine, resolveUniversitySlug } from "@/lib/grading";
 import { getUserDataCacheTag } from "@/lib/supabase/cache-tags";
 import { createClient } from "@/lib/supabase/server";
 import { subjectSchema } from "@/lib/validations/subject";
-import type { UniversitySlug } from "@/types/grading";
 import { getClaims } from "./auth";
 
 async function requireAuthClaims() {
@@ -16,25 +15,15 @@ async function requireAuthClaims() {
 
 export async function createSemester(name: string) {
 	const claims = await requireAuthClaims();
+	const trimmedName = name.trim();
+	if (!trimmedName) {
+		throw new Error("Semester name is required");
+	}
 
 	const supabase = await createClient();
-
-	// Get the next semester number
-	const { data: lastSemester } = await supabase
-		.from("semesters")
-		.select("semester_number")
-		.eq("user_id", claims.sub)
-		.order("semester_number", { ascending: false })
-		.limit(1)
-		.single();
-
-	const nextNumber = (lastSemester?.semester_number ?? 0) + 1;
-
-	const { error } = await supabase.from("semesters").insert({
-		user_id: claims.sub,
-		name,
-		semester_number: nextNumber,
-		year: new Date().getFullYear(),
+	const { error } = await supabase.rpc("create_semester_next", {
+		p_name: trimmedName,
+		p_year: new Date().getFullYear(),
 	});
 
 	if (error) throw error;
@@ -46,7 +35,6 @@ export async function deleteSemester(id: string) {
 	const claims = await requireAuthClaims();
 
 	const supabase = await createClient();
-
 	const { error } = await supabase
 		.from("semesters")
 		.delete()
@@ -60,12 +48,15 @@ export async function deleteSemester(id: string) {
 
 export async function updateSemester(id: string, name: string) {
 	const claims = await requireAuthClaims();
+	const trimmedName = name.trim();
+	if (!trimmedName) {
+		throw new Error("Semester name is required");
+	}
 
 	const supabase = await createClient();
-
 	const { error } = await supabase
 		.from("semesters")
-		.update({ name })
+		.update({ name: trimmedName })
 		.eq("id", id)
 		.eq("user_id", claims.sub);
 
@@ -84,27 +75,13 @@ export type SubjectInput = {
 export async function createSubject(semesterId: string, data: SubjectInput) {
 	const claims = await requireAuthClaims();
 
-	// Validate input
 	const result = subjectSchema.safeParse(data);
 	if (!result.success) {
 		throw new Error(result.error.issues[0].message);
 	}
 
 	const supabase = await createClient();
-
-	// Verify the semester belongs to the user
-	const { data: semester, error: semesterError } = await supabase
-		.from("semesters")
-		.select("id")
-		.eq("id", semesterId)
-		.eq("user_id", claims.sub)
-		.single();
-
-	if (semesterError || !semester) {
-		throw new Error("Semester not found");
-	}
-
-	const university = (claims.user_metadata?.university as UniversitySlug) || "numl";
+	const university = resolveUniversitySlug(claims.user_metadata?.university);
 	const engine = getUniversityGradingEngine(university);
 
 	const { error } = await supabase.from("subjects").insert({
@@ -141,63 +118,56 @@ export async function updateSubject(
 	data: Partial<SubjectInput>,
 ) {
 	const claims = await requireAuthClaims();
-
 	const supabase = await createClient();
 
-	// Verify the semester belongs to the user
-	const { data: semester, error: semesterError } = await supabase
-		.from("semesters")
-		.select("id")
-		.eq("id", semesterId)
-		.eq("user_id", claims.sub)
-		.single();
-
-	if (semesterError || !semester) {
-		throw new Error("Unauthorized");
-	}
-
-	// Build update object with only provided fields
 	const updateData: Record<string, string | number | undefined> = {};
 	if (data.name !== undefined) updateData.name = data.name;
+	if (data.obtained_marks !== undefined) updateData.obtained_marks = data.obtained_marks;
+	if (data.total_marks !== undefined) updateData.total_marks = data.total_marks;
+	if (data.credit_hours !== undefined) updateData.credit_hours = data.credit_hours;
 
-	if (data.obtained_marks !== undefined) {
-		updateData.obtained_marks = data.obtained_marks;
-	}
-	if (data.total_marks !== undefined) {
-		updateData.total_marks = data.total_marks;
-	}
-	if (data.credit_hours !== undefined) {
-		updateData.credit_hours = data.credit_hours;
-	}
-
-	// Recalculate grades if any grade-affecting fields are updated
-	if (
+	const hasGradeField =
 		data.obtained_marks !== undefined ||
 		data.credit_hours !== undefined ||
-		data.total_marks !== undefined
-	) {
-		const { data: existingSubject, error: fetchError } = await supabase
-			.from("subjects")
-			.select("obtained_marks, credit_hours, total_marks")
-			.eq("id", subjectId)
-			.eq("semester_id", semesterId)
-			.single();
+		data.total_marks !== undefined;
 
-		if (fetchError || !existingSubject) {
-			throw new Error("Subject not found");
-		}
-
-		const finalObtainedMarks =
-			data.obtained_marks !== undefined ? data.obtained_marks : existingSubject.obtained_marks;
-		const finalCreditHours =
-			data.credit_hours !== undefined ? data.credit_hours : existingSubject.credit_hours;
-		const finalTotalMarks =
-			data.total_marks !== undefined
-				? data.total_marks
-				: (existingSubject.total_marks ?? undefined);
-
-		const university = (claims.user_metadata?.university as UniversitySlug) || "numl";
+	if (hasGradeField) {
+		const university = resolveUniversitySlug(claims.user_metadata?.university);
 		const engine = getUniversityGradingEngine(university);
+		const hasAllInputs =
+			data.obtained_marks !== undefined &&
+			data.credit_hours !== undefined &&
+			(university === "numl" || data.total_marks !== undefined);
+
+		let finalObtainedMarks: number;
+		let finalCreditHours: number;
+		let finalTotalMarks: number | undefined;
+
+		if (hasAllInputs) {
+			finalObtainedMarks = data.obtained_marks!;
+			finalCreditHours = data.credit_hours!;
+			finalTotalMarks = data.total_marks;
+		} else {
+			const { data: existingSubject, error: fetchError } = await supabase
+				.from("subjects")
+				.select("obtained_marks, credit_hours, total_marks")
+				.eq("id", subjectId)
+				.eq("semester_id", semesterId)
+				.single();
+
+			if (fetchError || !existingSubject) {
+				throw new Error("Subject not found");
+			}
+
+			finalObtainedMarks =
+				data.obtained_marks !== undefined ? data.obtained_marks : existingSubject.obtained_marks;
+			finalCreditHours =
+				data.credit_hours !== undefined ? data.credit_hours : existingSubject.credit_hours;
+			finalTotalMarks =
+				data.total_marks !== undefined
+					? data.total_marks
+					: (existingSubject.total_marks ?? undefined);
+		}
 
 		updateData.grade_point = engine.calculateGradePoint(
 			finalObtainedMarks,
@@ -222,20 +192,7 @@ export async function updateSubject(
 
 export async function deleteSubject(subjectId: string, semesterId: string) {
 	const claims = await requireAuthClaims();
-
 	const supabase = await createClient();
-
-	// Verify the semester belongs to the user
-	const { data: semester, error: semesterError } = await supabase
-		.from("semesters")
-		.select("id")
-		.eq("id", semesterId)
-		.eq("user_id", claims.sub)
-		.single();
-
-	if (semesterError || !semester) {
-		throw new Error("Unauthorized");
-	}
 
 	const { error } = await supabase
 		.from("subjects")

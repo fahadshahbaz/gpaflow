@@ -11,7 +11,8 @@ import {
 	X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useOptimistic, useState, useTransition } from "react";
+import { computeTargetGpaProgress } from "@/lib/optimistic/dashboard";
 import { updateTargetGpa } from "@/lib/supabase/auth";
 import type { Semester } from "@/types/grading";
 
@@ -31,6 +32,7 @@ export function StatsCards({
 	semesters,
 }: StatsCardsProps) {
 	const router = useRouter();
+	const [optimisticTargetGpa, setOptimisticTargetGpa] = useOptimistic(targetGpa);
 	const [isEditing, setIsEditing] = useState(false);
 	const [editValue, setEditValue] = useState(targetGpa.toString());
 	const [isPending, startTransition] = useTransition();
@@ -46,8 +48,16 @@ export function StatsCards({
 		return lastSGPA - prevSGPA;
 	}, [semesters]);
 
-	const isTargetMet = cgpa >= targetGpa;
-	const percentageToTarget = targetGpa > 0 ? Math.min((cgpa / targetGpa) * 100, 100) : 0;
+	const { isTargetMet, percentageToTarget, pointsNeeded } = computeTargetGpaProgress(
+		cgpa,
+		optimisticTargetGpa,
+	);
+
+	const handleStartEdit = useCallback(() => {
+		setEditValue(optimisticTargetGpa.toString());
+		setError(null);
+		setIsEditing(true);
+	}, [optimisticTargetGpa]);
 
 	const handleSave = useCallback(() => {
 		const value = Number.parseFloat(editValue);
@@ -58,16 +68,23 @@ export function StatsCards({
 		}
 
 		setError(null);
+		setIsEditing(false);
 		startTransition(async () => {
-			const result = await updateTargetGpa(value);
-			if (result.error) {
-				setError(result.error);
-			} else {
-				setIsEditing(false);
-				router.refresh();
+			setOptimisticTargetGpa(value);
+			try {
+				const result = await updateTargetGpa(value);
+				if (result.error) {
+					setError(result.error);
+					setEditValue(targetGpa.toString());
+				} else {
+					router.refresh();
+				}
+			} catch (err: unknown) {
+				setError(err instanceof Error && err.message ? err.message : "Failed to update Target GPA");
+				setEditValue(targetGpa.toString());
 			}
 		});
-	}, [editValue, router]);
+	}, [editValue, router, setOptimisticTargetGpa, targetGpa]);
 
 	const handleCancel = useCallback(() => {
 		setIsEditing(false);
@@ -115,7 +132,7 @@ export function StatsCards({
 					<div className="mt-auto space-y-2">
 						<div className="flex items-center justify-between text-sm">
 							<span className="font-normal text-slate-500">Progress to Target</span>
-							<span className="font-normal text-slate-800">{targetGpa.toFixed(2)}</span>
+							<span className="font-normal text-slate-800">{optimisticTargetGpa.toFixed(2)}</span>
 						</div>
 						<div className="h-3 overflow-hidden rounded-full border border-slate-200/20 bg-slate-100/90 p-[1px] shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.06),0_1px_0_rgba(255,255,255,0.8)]">
 							<div
@@ -204,7 +221,7 @@ export function StatsCards({
 							{!isEditing && (
 								<button
 									type="button"
-									onClick={() => setIsEditing(true)}
+									onClick={handleStartEdit}
 									className="icon-skeuo-raised flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 text-slate-500 shadow-[inset_0_1px_0_#ffffff,0_2px_4px_rgba(0,0,0,0.04)] transition-all hover:scale-[1.03] hover:text-slate-700 active:scale-[0.97]"
 									aria-label="Edit target GPA"
 									title="Edit target GPA"
@@ -229,7 +246,11 @@ export function StatsCards({
 									disabled={isPending}
 								/>
 							</div>
-							{error && <p className="text-xs font-normal text-rose-600">{error}</p>}
+							{error && (
+								<p role="alert" className="text-xs font-normal text-rose-600">
+									{error}
+								</p>
+							)}
 							<div className="flex gap-2">
 								<button
 									type="button"
@@ -238,7 +259,7 @@ export function StatsCards({
 									className="from-primary to-primary-600 hover:from-primary-500 hover:to-primary-650 border-primary/45 flex flex-1 items-center justify-center gap-2 rounded-xl border bg-gradient-to-b px-4 py-2.5 text-sm font-normal text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_6px_rgba(15,23,42,0.08)] transition-all active:scale-[0.98]"
 								>
 									<Check className="h-4 w-4" />
-									{isPending ? "Saving..." : "Save"}
+									Save
 								</button>
 								<button
 									type="button"
@@ -254,8 +275,13 @@ export function StatsCards({
 					) : (
 						<div className="mt-auto">
 							<span className="text-5xl leading-none font-light tracking-tight text-slate-800">
-								{targetGpa.toFixed(2)}
+								{optimisticTargetGpa.toFixed(2)}
 							</span>
+							{error && (
+								<p role="alert" className="mt-2 text-xs font-normal text-rose-600">
+									{error}
+								</p>
+							)}
 							<div className="mt-4 flex items-center gap-4">
 								{semesterCount > 0 && (
 									<p className="text-sm font-normal text-slate-500">
@@ -267,9 +293,7 @@ export function StatsCards({
 											</span>
 										) : (
 											<>
-												<span className="text-primary font-normal">
-													{(targetGpa - cgpa).toFixed(2)}
-												</span>{" "}
+												<span className="text-primary font-normal">{pointsNeeded.toFixed(2)}</span>{" "}
 												points needed
 											</>
 										)}
