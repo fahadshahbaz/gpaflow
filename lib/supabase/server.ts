@@ -1,7 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 export async function createClient() {
+	// Defer past prerender/App Shell stages before GoTrueClient initialization checks Date.now().
+	await io();
 	const cookieStore = await cookies();
 
 	return createServerClient(
