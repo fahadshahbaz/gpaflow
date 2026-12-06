@@ -4,7 +4,7 @@ export const GPA_CHART_MAX_Y = 4.1;
 const CONNECTOR_VIEWBOX_WIDTH = 1000;
 const CONNECTOR_VIEWBOX_HEIGHT = 120;
 const MAX_TOOLTIP_BOTTOM_PCT = 62;
-const EDGE_ALIGN_THRESHOLD_PCT = 22;
+const EDGE_ALIGN_THRESHOLD_PCT = 26;
 
 export interface ChartDataPoint {
 	name: string;
@@ -37,7 +37,7 @@ export type ChartInteractionAction =
 	| { type: "pointerEnter"; index: number; pointerType: string }
 	| { type: "pointerLeave"; pointerType: string }
 	| { type: "click"; index: number; isTouchTap: boolean }
-	| { type: "focus"; index: number }
+	| { type: "focus"; index: number; isTouch: boolean }
 	| { type: "blur" }
 	| { type: "escape" };
 
@@ -170,7 +170,7 @@ export function reduceChartActiveIndex(
 			}
 			return action.index;
 		case "focus":
-			return action.index;
+			return action.isTouch ? current : action.index;
 		case "blur":
 		case "escape":
 			return null;

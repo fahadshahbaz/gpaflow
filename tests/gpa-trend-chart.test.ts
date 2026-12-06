@@ -126,9 +126,13 @@ describe("GPA trend chart model", () => {
 		const lowPlacement = model.getTooltipPlacement(lowBarPoints[0]);
 		assert.equal(lowPlacement.align, "center");
 		assert.ok(lowPlacement.bottomPct < 45);
+
+		const twoSemPoints = model.buildGpaTrendPoints(eightSemesters.slice(0, 2));
+		assert.equal(model.getTooltipPlacement(twoSemPoints[0]).align, "left");
+		assert.equal(model.getTooltipPlacement(twoSemPoints[1]).align, "right");
 	});
 
-	it("handles desktop hover, touch tap toggle, keyboard focus, escape, and blur transitions", () => {
+	it("handles desktop hover, touch tap toggle without focus race, keyboard focus, escape, and blur", () => {
 		let active: number | null = null;
 
 		active = model.reduceChartActiveIndex(active, {
@@ -141,19 +145,21 @@ describe("GPA trend chart model", () => {
 		active = model.reduceChartActiveIndex(active, { type: "pointerLeave", pointerType: "mouse" });
 		assert.equal(active, null);
 
-		// Touch pointerEnter does not trigger before click; tap toggles open/closed
+		// Touch browsers dispatch pointerEnter -> touch-induced focus -> click; first tap must still open
 		active = model.reduceChartActiveIndex(active, {
 			type: "pointerEnter",
 			index: 1,
 			pointerType: "touch",
 		});
 		assert.equal(active, null);
+		active = model.reduceChartActiveIndex(active, { type: "focus", index: 1, isTouch: true });
+		assert.equal(active, null);
 		active = model.reduceChartActiveIndex(active, { type: "click", index: 1, isTouchTap: true });
 		assert.equal(active, 1);
 		active = model.reduceChartActiveIndex(active, { type: "click", index: 1, isTouchTap: true });
 		assert.equal(active, null);
 
-		active = model.reduceChartActiveIndex(active, { type: "focus", index: 3 });
+		active = model.reduceChartActiveIndex(active, { type: "focus", index: 3, isTouch: false });
 		assert.equal(active, 3);
 		active = model.reduceChartActiveIndex(active, { type: "escape" });
 		assert.equal(active, null);

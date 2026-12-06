@@ -20,6 +20,7 @@ interface GPATrendChartProps {
 export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrendChartProps) {
 	const [activeIndex, setActiveIndex] = useState<number | null>(defaultActiveIndex);
 	const lastPointerTypeRef = useRef<string>("mouse");
+	const isTouchFocusPendingRef = useRef(false);
 	const gradientId = useId();
 	const tooltipId = useId();
 
@@ -150,6 +151,11 @@ export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrend
 											aria-describedby={visual.isActive ? tooltipId : undefined}
 											onPointerDown={(e) => {
 												lastPointerTypeRef.current = e.pointerType;
+												isTouchFocusPendingRef.current = e.pointerType === "touch";
+											}}
+											onPointerCancel={() => {
+												lastPointerTypeRef.current = "mouse";
+												isTouchFocusPendingRef.current = false;
 											}}
 											onPointerEnter={(e) =>
 												setActiveIndex((prev) =>
@@ -162,6 +168,8 @@ export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrend
 											}
 											onClick={(e) => {
 												const isTouchTap = lastPointerTypeRef.current === "touch" && e.detail > 0;
+												lastPointerTypeRef.current = "mouse";
+												isTouchFocusPendingRef.current = false;
 												setActiveIndex((prev) =>
 													reduceChartActiveIndex(prev, {
 														type: "click",
@@ -170,13 +178,16 @@ export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrend
 													}),
 												);
 											}}
-											onFocus={() =>
+											onFocus={() => {
+												const isTouch = isTouchFocusPendingRef.current;
+												isTouchFocusPendingRef.current = false;
 												setActiveIndex((prev) =>
-													reduceChartActiveIndex(prev, { type: "focus", index }),
-												)
-											}
+													reduceChartActiveIndex(prev, { type: "focus", index, isTouch }),
+												);
+											}}
 											onKeyDown={(e) => {
 												lastPointerTypeRef.current = "mouse";
+												isTouchFocusPendingRef.current = false;
 												if (e.key === "Escape") {
 													setActiveIndex((prev) =>
 														reduceChartActiveIndex(prev, { type: "escape" }),
