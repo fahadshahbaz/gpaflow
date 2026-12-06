@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { authSchema, signUpSchema } from "@/lib/validations/auth";
+import { authSchema } from "@/lib/validations/auth";
 
 async function getSiteUrl() {
 	const headersList = await headers();
@@ -30,6 +30,7 @@ export async function signUp(_prevState: AuthState, formData: FormData): Promise
 		password: formData.get("password"),
 	};
 
+	const { signUpSchema } = await import("@/lib/validations/signup");
 	const result = signUpSchema.safeParse(rawData);
 
 	if (!result.success) {
