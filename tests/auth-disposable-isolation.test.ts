@@ -176,6 +176,16 @@ describe("disposable email isolation", () => {
 		assert.deepEqual(badEmailRes.fieldErrors?.email, ["Please enter a valid email address"]);
 		assert.equal(state.signInCalls.length, 0);
 		assert.equal(isMailcheckerLoaded(), false);
+
+		const disposableSignInForm = new FormData();
+		disposableSignInForm.set("email", "legacy-user@mailinator.com");
+		disposableSignInForm.set("password", "password123");
+		await assert.rejects(
+			() => auth.signIn({}, disposableSignInForm),
+			(err: unknown) => err instanceof RedirectError && err.url === "/dashboard",
+		);
+		assert.equal(state.signInCalls.length, 1);
+		assert.equal(isMailcheckerLoaded(), false);
 	});
 
 	it("signUp lazily loads mailchecker and rejects disposable email addresses with the existing error message", async () => {
@@ -203,14 +213,33 @@ describe("disposable email isolation", () => {
 		assert.deepEqual(invalidRes.fieldErrors?.password, ["Password must be at least 6 characters"]);
 		assert.equal(state.signUpCalls.length, 0);
 
+		const malformedEmailForm = new FormData();
+		malformedEmailForm.set("name", "Ayesha");
+		malformedEmailForm.set("email", "not-an-email");
+		malformedEmailForm.set("password", "password123");
+		const malformedRes = await auth.signUp({}, malformedEmailForm);
+		assert.equal(malformedRes.fieldErrors?.email?.[0], "Please enter a valid email address");
+		assert.equal(state.signUpCalls.length, 0);
+
 		const validForm = new FormData();
 		validForm.set("name", "Ayesha");
 		validForm.set("email", "ayesha@numl.edu.pk");
 		validForm.set("password", "password123");
 
+		state.signUpResult = {
+			data: { user: null, session: null },
+			error: { message: "User already registered" },
+		};
+		const errorRes = await auth.signUp({}, validForm);
+		assert.equal(errorRes.error, "User already registered");
+
+		state.signUpResult = {
+			data: { user: { id: "user-1" }, session: null },
+			error: null,
+		};
 		const confirmationRes = await auth.signUp({}, validForm);
 		assert.equal(confirmationRes.success, "Check your email for the confirmation link");
-		assert.equal(state.signUpCalls.length, 1);
+		assert.equal(state.signUpCalls.length, 2);
 
 		state.signUpResult = {
 			data: { user: { id: "user-1" }, session: { access_token: "token" } },
