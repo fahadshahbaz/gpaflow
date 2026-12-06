@@ -1,58 +1,37 @@
 "use client";
 
 import { TrendingUp } from "lucide-react";
-import { useMemo, useState } from "react";
-import {
-	Area,
-	Bar,
-	Cell,
-	ComposedChart,
-	ResponsiveContainer,
-	Tooltip,
-	XAxis,
-	YAxis,
-} from "recharts";
+import { useId, useMemo, useRef, useState } from "react";
 import type { Semester } from "@/types/grading";
+import {
+	buildConnectorAreaPath,
+	buildGpaTrendPoints,
+	getBarPresentation,
+	getTooltipPlacement,
+	reduceChartActiveIndex,
+} from "./gpa-trend-chart-model";
 
 interface GPATrendChartProps {
 	semesters: Semester[];
 	targetGpa?: number;
+	defaultActiveIndex?: number | null;
 }
 
-interface ChartDataPoint {
-	name: string;
-	semester: string;
-	sgpa: number;
-	cgpa: number;
-	credits: number;
-}
+export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrendChartProps) {
+	const [activeIndex, setActiveIndex] = useState<number | null>(defaultActiveIndex);
+	const lastPointerTypeRef = useRef<string>("mouse");
+	const isTouchFocusPendingRef = useRef(false);
+	const gradientId = useId();
+	const tooltipId = useId();
 
-export function GPATrendChart({ semesters }: GPATrendChartProps) {
-	const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-
-	const chartData = useMemo<ChartDataPoint[]>(() => {
-		if (semesters.length === 0) return [];
-
-		let cumulativePoints = 0;
-		let cumulativeCredits = 0;
-
-		return semesters.map((semester, index) => {
-			const semesterPoints = semester.sgpa * semester.total_credit_hours;
-			cumulativePoints += semesterPoints;
-			cumulativeCredits += semester.total_credit_hours;
-			const cgpa = cumulativeCredits > 0 ? cumulativePoints / cumulativeCredits : 0;
-
-			return {
-				name: `S${index + 1}`,
-				semester: semester.name,
-				sgpa: Number(semester.sgpa.toFixed(2)),
-				cgpa: Number(cgpa.toFixed(2)),
-				credits: semester.total_credit_hours,
-			};
-		});
-	}, [semesters]);
+	const chartData = useMemo(() => buildGpaTrendPoints(semesters), [semesters]);
+	const connectorPath = useMemo(() => buildConnectorAreaPath(chartData), [chartData]);
 
 	const hasData = chartData.length > 0;
+	const resolvedActiveIndex =
+		activeIndex !== null && activeIndex >= 0 && activeIndex < chartData.length ? activeIndex : null;
+	const activePoint = resolvedActiveIndex !== null ? chartData[resolvedActiveIndex] : null;
+	const tooltipPlacement = activePoint ? getTooltipPlacement(activePoint) : null;
 
 	return (
 		<div className="card-skeuo flex h-full flex-col justify-between rounded-[32px] p-5">
@@ -73,164 +52,187 @@ export function GPATrendChart({ semesters }: GPATrendChartProps) {
 						{/* Baseline Shelf */}
 						<div className="absolute right-0 bottom-0 left-0 z-0 h-[1.5px] rounded-full bg-slate-200/70" />
 
-						{/* Recharts Chart */}
-						<div className="absolute inset-0 z-10">
-							<ResponsiveContainer width="100%" height="100%">
-								<ComposedChart
-									data={chartData}
-									margin={{ top: 15, right: 2, left: 2, bottom: 0 }}
-									barCategoryGap={6}
-									onMouseMove={(state) => {
-										if (state && state.activeTooltipIndex !== undefined) {
-											setHoveredIndex(state.activeTooltipIndex);
-										} else {
-											setHoveredIndex(null);
-										}
-									}}
-									onMouseLeave={() => setHoveredIndex(null)}
+						{/* Native SVG + HTML Chart */}
+						<div className="absolute inset-x-0 top-[15px] bottom-0 z-10">
+							{connectorPath && (
+								<svg
+									className="pointer-events-none absolute inset-0 h-full w-full"
+									viewBox="0 0 1000 120"
+									preserveAspectRatio="none"
+									aria-hidden="true"
 								>
 									<defs>
-										<linearGradient id="activeBarGradient" x1="0" y1="0" x2="0" y2="1">
-											<stop offset="0%" stopColor="var(--primary)" stopOpacity={1} />
-											<stop offset="100%" stopColor="#1d4ed8" stopOpacity={0.95} />
-										</linearGradient>
-										<linearGradient id="fadedBarGradient" x1="0" y1="0" x2="0" y2="1">
-											<stop offset="0%" stopColor="#e2e8f0" stopOpacity={0.4} />
-											<stop offset="100%" stopColor="#cbd5e1" stopOpacity={0.2} />
-										</linearGradient>
-										<linearGradient id="connectorGradient" x1="0" y1="0" x2="0" y2="1">
+										<linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
 											<stop offset="0%" stopColor="var(--primary)" stopOpacity={0.08} />
-											<stop offset="100%" stopColor="var(--primary)" stopOpacity={0.0} />
+											<stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
 										</linearGradient>
 									</defs>
+									<path d={connectorPath} fill={`url(#${gradientId})`} />
+								</svg>
+							)}
 
-									<XAxis dataKey="name" hide={true} />
-									<YAxis hide={true} domain={[0, 4.1]} />
+							{/* Floating Pill Tooltip */}
+							{activePoint && tooltipPlacement && (
+								<div
+									id={tooltipId}
+									role="tooltip"
+									className="animate-in fade-in pointer-events-none absolute inset-x-0 z-20 duration-150 select-none"
+									style={{
+										bottom: `calc(${tooltipPlacement.bottomPct}% + 4px)`,
+									}}
+								>
+									<div
+										className={`absolute bottom-[26px] flex items-center gap-2.5 rounded-full border border-slate-800 bg-slate-900/95 px-4 py-1.5 text-[11px] font-medium whitespace-nowrap text-slate-100 shadow-[0_12px_30px_rgba(15,23,42,0.25)] backdrop-blur-md ${
+											tooltipPlacement.align === "left"
+												? "left-0"
+												: tooltipPlacement.align === "right"
+													? "right-0"
+													: "-translate-x-1/2"
+										}`}
+										style={
+											tooltipPlacement.align === "center"
+												? { left: `${tooltipPlacement.pointerLeftPct}%` }
+												: undefined
+										}
+									>
+										<span className="font-bold text-white">{activePoint.semester}</span>
+										<span className="h-3 w-[1px] bg-slate-800" />
+										<span className="flex items-center gap-1">
+											<span className="font-normal text-slate-400">SGPA:</span>
+											<span className="text-primary-foreground font-semibold">
+												{activePoint.sgpa.toFixed(2)}
+											</span>
+										</span>
+										<span className="h-3 w-[1px] bg-slate-800" />
+										<span className="flex items-center gap-1">
+											<span className="font-normal text-slate-400">CGPA:</span>
+											<span className="font-semibold text-slate-200">
+												{activePoint.cgpa.toFixed(2)}
+											</span>
+										</span>
+									</div>
+									{/* Hollow pointer dot */}
+									<div
+										className="absolute bottom-0 flex -translate-x-1/2 flex-col items-center"
+										style={{ left: `${tooltipPlacement.pointerLeftPct}%` }}
+									>
+										<div className="h-2.5 w-[1px] bg-slate-400/50" />
+										<div className="border-primary mt-0.5 h-2 w-2 animate-pulse rounded-full border bg-white shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
+									</div>
+								</div>
+							)}
 
-									<Tooltip
-										cursor={false}
-										allowEscapeViewBox={{ x: true, y: true }}
-										content={({ active, payload }) => {
-											if (active && payload && payload.length) {
-												const data = payload[0].payload as ChartDataPoint;
-												return (
-													<div className="animate-fade-in pointer-events-none flex -translate-x-1/2 flex-col items-center transition-all duration-150 select-none">
-														{/* Floating Pill */}
-														<div className="flex items-center gap-2.5 rounded-full border border-slate-800 bg-slate-900/95 px-4 py-1.5 text-[11px] font-medium text-slate-100 shadow-[0_12px_30px_rgba(15,23,42,0.25)] backdrop-blur-md">
-															<span className="font-bold text-white">{data.semester}</span>
-															<span className="h-3 w-[1px] bg-slate-800" />
-															<span className="flex items-center gap-1">
-																<span className="font-normal text-slate-400">SGPA:</span>
-																<span className="text-primary-foreground font-semibold">
-																	{data.sgpa.toFixed(2)}
-																</span>
-															</span>
-															<span className="h-3 w-[1px] bg-slate-800" />
-															<span className="flex items-center gap-1">
-																<span className="font-normal text-slate-400">CGPA:</span>
-																<span className="font-semibold text-slate-200">
-																	{data.cgpa.toFixed(2)}
-																</span>
-															</span>
-														</div>
-														{/* Hollow pointer dot */}
-														<div className="mt-1.5 flex flex-col items-center">
-															<div className="h-2.5 w-[1px] bg-slate-400/50" />
-															<div className="border-primary mt-0.5 h-2 w-2 animate-pulse rounded-full border bg-white shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
-														</div>
-													</div>
+							{/* Semester Bars */}
+							<div
+								className="relative z-10 flex h-full w-full items-end"
+								onPointerLeave={(e) =>
+									setActiveIndex((prev) =>
+										reduceChartActiveIndex(prev, {
+											type: "pointerLeave",
+											pointerType: e.pointerType,
+										}),
+									)
+								}
+								onBlur={(e) => {
+									if (!e.currentTarget.contains(e.relatedTarget)) {
+										setActiveIndex((prev) => reduceChartActiveIndex(prev, { type: "blur" }));
+									}
+								}}
+							>
+								{chartData.map((item, index) => {
+									const visual = getBarPresentation(index, chartData.length, resolvedActiveIndex);
+
+									return (
+										<button
+											key={item.name}
+											type="button"
+											className="group flex h-full flex-1 cursor-pointer items-end justify-center px-[3px] focus:outline-none"
+											aria-label={`${item.semester} (${item.name}): SGPA ${item.sgpa.toFixed(2)}, CGPA ${item.cgpa.toFixed(2)}`}
+											aria-describedby={visual.isActive ? tooltipId : undefined}
+											onPointerDown={(e) => {
+												lastPointerTypeRef.current = e.pointerType;
+												isTouchFocusPendingRef.current = e.pointerType === "touch";
+											}}
+											onPointerCancel={() => {
+												lastPointerTypeRef.current = "mouse";
+												isTouchFocusPendingRef.current = false;
+											}}
+											onPointerEnter={(e) =>
+												setActiveIndex((prev) =>
+													reduceChartActiveIndex(prev, {
+														type: "pointerEnter",
+														index,
+														pointerType: e.pointerType,
+													}),
+												)
+											}
+											onClick={(e) => {
+												const isTouchTap = lastPointerTypeRef.current === "touch" && e.detail > 0;
+												lastPointerTypeRef.current = "mouse";
+												isTouchFocusPendingRef.current = false;
+												setActiveIndex((prev) =>
+													reduceChartActiveIndex(prev, {
+														type: "click",
+														index,
+														isTouchTap,
+													}),
 												);
-											}
-											return null;
-										}}
-									/>
-
-									{/* Histogram bars */}
-									<Bar dataKey="sgpa" radius={[4, 4, 0, 0]} maxBarSize={48}>
-										{chartData.map((_entry, index) => {
-											const isHovered = hoveredIndex === index;
-											const isLatest = index === chartData.length - 1;
-
-											let fillUrl = "url(#activeBarGradient)";
-											let opacity = 0.85;
-											let stroke = "var(--primary)";
-											let strokeOpacity = 0.5;
-
-											if (hoveredIndex !== null) {
-												if (isHovered) {
-													fillUrl = "url(#activeBarGradient)";
-													opacity = 1.0;
-													stroke = "var(--primary)";
-													strokeOpacity = 1.0;
-												} else {
-													fillUrl = "url(#fadedBarGradient)";
-													opacity = 0.25;
-													stroke = "#cbd5e1";
-													strokeOpacity = 0.15;
+											}}
+											onFocus={() => {
+												const isTouch = isTouchFocusPendingRef.current;
+												isTouchFocusPendingRef.current = false;
+												setActiveIndex((prev) =>
+													reduceChartActiveIndex(prev, { type: "focus", index, isTouch }),
+												);
+											}}
+											onKeyDown={(e) => {
+												lastPointerTypeRef.current = "mouse";
+												isTouchFocusPendingRef.current = false;
+												if (e.key === "Escape") {
+													setActiveIndex((prev) =>
+														reduceChartActiveIndex(prev, { type: "escape" }),
+													);
 												}
-											} else {
-												if (isLatest) {
-													fillUrl = "url(#activeBarGradient)";
-													opacity = 1.0;
-													stroke = "var(--primary)";
-													strokeOpacity = 0.9;
-												} else {
-													fillUrl = "url(#activeBarGradient)";
-													opacity = 0.45;
-													stroke = "var(--primary)";
-													strokeOpacity = 0.2;
-												}
-											}
-
-											return (
-												<Cell
-													key={`cell-${index}`}
-													fill={fillUrl}
-													opacity={opacity}
-													stroke={stroke}
-													strokeOpacity={strokeOpacity}
-													strokeWidth={1}
-													className="transition-all duration-300"
-												/>
-											);
-										})}
-									</Bar>
-
-									{/* Connecting shaded area region underneath */}
-									<Area
-										type="linear"
-										dataKey="sgpa"
-										stroke="transparent"
-										fill="url(#connectorGradient)"
-										activeDot={false}
-										dot={false}
-										tooltipType="none"
-									/>
-								</ComposedChart>
-							</ResponsiveContainer>
+											}}
+										>
+											<span
+												className={`group-focus-visible:ring-primary/40 block w-full max-w-[48px] rounded-t-[4px] transition-all duration-300 group-focus-visible:ring-2 group-focus-visible:ring-offset-1 ${
+													item.heightPct > 0 ? "border border-b-0" : "border-0"
+												}`}
+												style={{
+													height: `${item.heightPct}%`,
+													opacity: visual.opacity,
+													borderColor: visual.useFadedGradient ? "#cbd5e1" : "var(--primary)",
+													backgroundImage: visual.useFadedGradient
+														? "linear-gradient(180deg, rgba(226, 232, 240, 0.4) 0%, rgba(203, 213, 225, 0.2) 100%)"
+														: "linear-gradient(180deg, var(--primary) 0%, #1d4ed8 100%)",
+												}}
+											/>
+										</button>
+									);
+								})}
+							</div>
 						</div>
 					</div>
 
 					{/* Bottom Labels showing Semester numbers S1, S2, etc. and SGPA values */}
 					<div className="mt-2.5 flex w-full justify-between border-t border-slate-100/90 pt-2 select-none">
 						{chartData.map((item, index) => {
-							const isHovered = hoveredIndex === index;
-							const isLatest = index === chartData.length - 1;
+							const visual = getBarPresentation(index, chartData.length, resolvedActiveIndex);
+
 							return (
 								<div
 									key={item.name}
-									className="flex flex-1 flex-col items-center justify-center px-0.5 text-center transition-all duration-300"
-									style={{
-										opacity: hoveredIndex !== null ? (isHovered ? 1 : 0.3) : 1,
-									}}
+									className="flex flex-1 flex-col items-center justify-center px-[3px] text-center transition-all duration-300"
+									style={{ opacity: visual.labelOpacity }}
 								>
 									<span
-										className={`text-[10px] font-bold ${isLatest ? "text-primary" : "text-slate-400"}`}
+										className={`text-[10px] font-bold ${visual.isLatest ? "text-primary" : "text-slate-400"}`}
 									>
 										{item.name}
 									</span>
 									<span
-										className={`mt-0.5 text-xs font-semibold ${isLatest ? "text-primary font-bold" : "font-medium text-slate-600"}`}
+										className={`mt-0.5 text-xs font-semibold ${visual.isLatest ? "text-primary font-bold" : "font-medium text-slate-600"}`}
 									>
 										{item.sgpa.toFixed(2)}
 									</span>
@@ -252,34 +254,36 @@ export function GPATrendChart({ semesters }: GPATrendChartProps) {
 					{/* Faint Mock Chart Path */}
 					<svg
 						className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.04]"
+						viewBox="0 0 100 100"
 						preserveAspectRatio="none"
 						role="img"
 						aria-label="Decorative Mock Chart Path"
 					>
 						<title>Decorative Mock Chart Path</title>
 						{/* Mock bars */}
-						<rect x="10%" y="60%" width="8%" height="40%" fill="var(--primary)" rx="3" />
-						<rect x="25%" y="45%" width="8%" height="55%" fill="var(--primary)" rx="3" />
-						<rect x="40%" y="55%" width="8%" height="45%" fill="var(--primary)" rx="3" />
-						<rect x="55%" y="30%" width="8%" height="70%" fill="var(--primary)" rx="3" />
-						<rect x="70%" y="40%" width="8%" height="60%" fill="var(--primary)" rx="3" />
-						<rect x="85%" y="20%" width="8%" height="80%" fill="var(--primary)" rx="3" />
+						<rect x="10" y="60" width="8" height="40" fill="var(--primary)" rx="1.5" />
+						<rect x="25" y="45" width="8" height="55" fill="var(--primary)" rx="1.5" />
+						<rect x="40" y="55" width="8" height="45" fill="var(--primary)" rx="1.5" />
+						<rect x="55" y="30" width="8" height="70" fill="var(--primary)" rx="1.5" />
+						<rect x="70" y="40" width="8" height="60" fill="var(--primary)" rx="1.5" />
+						<rect x="85" y="20" width="8" height="80" fill="var(--primary)" rx="1.5" />
 
 						{/* Mock Trend Line */}
 						<path
-							d="M 14% 60% Q 29% 45% 44% 55% T 74% 40% T 89% 20%"
+							d="M 14 60 Q 29 45 44 55 T 74 40 T 89 20"
 							fill="none"
 							stroke="var(--primary)"
 							strokeWidth="2.5"
 							strokeDasharray="4 4"
+							vectorEffect="non-scaling-stroke"
 						/>
 						{/* Mock Dots */}
-						<circle cx="14%" cy="60%" r="3.5" fill="var(--primary)" />
-						<circle cx="29%" cy="45%" r="3.5" fill="var(--primary)" />
-						<circle cx="44%" cy="55%" r="3.5" fill="var(--primary)" />
-						<circle cx="59%" cy="30%" r="3.5" fill="var(--primary)" />
-						<circle cx="74%" cy="40%" r="3.5" fill="var(--primary)" />
-						<circle cx="89%" cy="20%" r="3.5" fill="var(--primary)" />
+						<circle cx="14" cy="60" r="1.4" fill="var(--primary)" />
+						<circle cx="29" cy="45" r="1.4" fill="var(--primary)" />
+						<circle cx="44" cy="55" r="1.4" fill="var(--primary)" />
+						<circle cx="59" cy="30" r="1.4" fill="var(--primary)" />
+						<circle cx="74" cy="40" r="1.4" fill="var(--primary)" />
+						<circle cx="89" cy="20" r="1.4" fill="var(--primary)" />
 					</svg>
 
 					{/* Content Call-To-Action */}
