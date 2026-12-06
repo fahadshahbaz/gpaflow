@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ActivityDots } from "@/components/dashboard/activity-dots";
 import { GPATrendChart } from "@/components/dashboard/gpa-trend-chart";
@@ -25,6 +26,14 @@ export async function DashboardGraduationBanner() {
 	const stats = await getDashboardStats(claims.sub, userTargetGpa, university);
 
 	if (stats.semesterCount < 8 || stats.cgpa < 2.0) {
+		return null;
+	}
+
+	const cookieStore = await cookies();
+	const isDismissed = cookieStore
+		.getAll()
+		.some((cookie) => cookie.name === "graduation-banner-dismissed" && cookie.value === "true");
+	if (isDismissed) {
 		return null;
 	}
 

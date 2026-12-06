@@ -57,6 +57,7 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 	const mobileMenuRef = useRef<HTMLDivElement>(null);
 	const tabsRef = useRef<HTMLElement>(null);
 	const pillRef = useRef<HTMLSpanElement>(null);
+	const hasMountedPillRef = useRef(false);
 
 	useEffect(() => {
 		const handleScroll = () => {
@@ -79,12 +80,14 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 	}, [closeDropdown]);
 
 	useEffect(() => {
+		if (!showDropdown && !isMobileOpen) return;
+
 		const handleClickOutside = (event: MouseEvent) => {
 			const target = event.target as Node;
-			if (dropdownRef.current && !dropdownRef.current.contains(target)) {
+			if (showDropdown && dropdownRef.current && !dropdownRef.current.contains(target)) {
 				closeDropdown();
 			}
-			if (mobileMenuRef.current && !mobileMenuRef.current.contains(target)) {
+			if (isMobileOpen && mobileMenuRef.current && !mobileMenuRef.current.contains(target)) {
 				setIsMobileOpen(false);
 			}
 		};
@@ -93,48 +96,65 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 		return () => {
 			document.removeEventListener("mousedown", handleClickOutside);
 		};
-	}, [closeDropdown]);
+	}, [showDropdown, isMobileOpen, closeDropdown]);
 
-	useEffect(() => {
+	const updatePill = useCallback((immediate: boolean) => {
 		const container = tabsRef.current;
-		if (!container || !pillRef.current) return;
+		const pill = pillRef.current;
+		if (!container || !pill) return;
 
-		const updatePill = (immediate = false) => {
-			const activeTab = container.querySelector<HTMLElement>('[aria-selected="true"]');
-			if (!activeTab || !pillRef.current) return;
-
-			if (immediate) {
-				pillRef.current.style.transition = "none";
-			}
-			pillRef.current.style.transform = `translateX(${activeTab.offsetLeft}px)`;
-			pillRef.current.style.width = `${activeTab.offsetWidth}px`;
-			pillRef.current.style.height = `${activeTab.offsetHeight}px`;
-			pillRef.current.style.top = `${activeTab.offsetTop}px`;
-			if (immediate) {
-				void pillRef.current.offsetHeight; // force reflow
-				pillRef.current.style.transition = "";
-			}
-		};
-
-		updatePill(true);
-		const observer = new ResizeObserver(() => updatePill(true));
-		observer.observe(container);
-
-		return () => observer.disconnect();
-	}, []);
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: must re-run on pathname change to reposition the sliding pill
-	useEffect(() => {
-		const container = tabsRef.current;
-		if (!container || !pillRef.current) return;
 		const activeTab = container.querySelector<HTMLElement>('[aria-selected="true"]');
 		if (!activeTab) return;
 
-		pillRef.current.style.transform = `translateX(${activeTab.offsetLeft}px)`;
-		pillRef.current.style.width = `${activeTab.offsetWidth}px`;
-		pillRef.current.style.height = `${activeTab.offsetHeight}px`;
-		pillRef.current.style.top = `${activeTab.offsetTop}px`;
-	}, [pathname]);
+		// Batch all layout reads before mutating styles to avoid layout thrashing
+		const left = activeTab.offsetLeft;
+		const width = activeTab.offsetWidth;
+		const height = activeTab.offsetHeight;
+		const top = activeTab.offsetTop;
+
+		if (immediate) {
+			pill.style.transition = "none";
+		}
+		pill.style.transform = `translateX(${left}px)`;
+		pill.style.width = `${width}px`;
+		pill.style.height = `${height}px`;
+		pill.style.top = `${top}px`;
+
+		if (immediate) {
+			requestAnimationFrame(() => {
+				if (pillRef.current) {
+					pillRef.current.style.transition = "";
+				}
+			});
+		}
+	}, []);
+
+	useEffect(() => {
+		const container = tabsRef.current;
+		if (!container || !pillRef.current) return;
+
+		let frameId = 0;
+		const observer = new ResizeObserver(() => {
+			cancelAnimationFrame(frameId);
+			frameId = requestAnimationFrame(() => updatePill(true));
+		});
+		observer.observe(container);
+
+		return () => {
+			cancelAnimationFrame(frameId);
+			observer.disconnect();
+		};
+	}, [updatePill]);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: must re-run on pathname change to reposition the sliding pill
+	useEffect(() => {
+		if (!hasMountedPillRef.current) {
+			hasMountedPillRef.current = true;
+			return;
+		}
+		const frameId = requestAnimationFrame(() => updatePill(false));
+		return () => cancelAnimationFrame(frameId);
+	}, [pathname, updatePill]);
 
 	return (
 		<div

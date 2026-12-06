@@ -241,6 +241,10 @@
 		animation: marquee-scroll 20s linear infinite;
 	}
 
+	.dashboard-shell:has([data-graduation-banner="visible"]) {
+		--banner-offset: 32px;
+	}
+
 	.t-dropdown {
 		position: absolute;
 		transform-origin: top left;

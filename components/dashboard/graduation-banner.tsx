@@ -1,32 +1,48 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+
+const BANNER_DISMISSED_KEY = "graduation-banner-dismissed";
+const BANNER_CHANGE_EVENT = "graduation-banner-change";
 
 interface GraduationBannerProps {
 	userName: string;
 	cgpa: number;
+	initialDismissed?: boolean;
 }
 
-export function GraduationBanner({ userName, cgpa }: GraduationBannerProps) {
-	const [dismissed, setDismissed] = useState(true); // default hidden to prevent flash
+function subscribeToBannerDismissal(callback: () => void) {
+	window.addEventListener("storage", callback);
+	window.addEventListener(BANNER_CHANGE_EVENT, callback);
+	return () => {
+		window.removeEventListener("storage", callback);
+		window.removeEventListener(BANNER_CHANGE_EVENT, callback);
+	};
+}
 
-	useEffect(() => {
-		const stored = localStorage.getItem("graduation-banner-dismissed");
-		setDismissed(stored === "true");
-	}, []);
+function getClientBannerDismissed() {
+	const hasDismissCookie = document.cookie
+		.split("; ")
+		.some((entry) => entry === `${BANNER_DISMISSED_KEY}=true`);
+	return hasDismissCookie || localStorage.getItem(BANNER_DISMISSED_KEY) === "true";
+}
 
-	// Set CSS custom property so TopNav can react to banner visibility
-	useEffect(() => {
-		document.documentElement.style.setProperty("--banner-offset", dismissed ? "0px" : "32px");
-		return () => {
-			document.documentElement.style.removeProperty("--banner-offset");
-		};
-	}, [dismissed]);
+export function GraduationBanner({
+	userName,
+	cgpa,
+	initialDismissed = false,
+}: GraduationBannerProps) {
+	const dismissed = useSyncExternalStore(
+		subscribeToBannerDismissal,
+		getClientBannerDismissed,
+		() => initialDismissed,
+	);
 
 	const handleDismiss = () => {
-		setDismissed(true);
-		localStorage.setItem("graduation-banner-dismissed", "true");
+		document.cookie = `${BANNER_DISMISSED_KEY}=true; path=/; max-age=31536000; SameSite=Lax`;
+		localStorage.setItem(BANNER_DISMISSED_KEY, "true");
+		window.dispatchEvent(new Event(BANNER_CHANGE_EVENT));
 	};
 
 	if (dismissed) return null;
@@ -34,7 +50,10 @@ export function GraduationBanner({ userName, cgpa }: GraduationBannerProps) {
 	const message = `🎓 Congratulations ${userName}! You've completed all 8 semesters with a CGPA of ${cgpa.toFixed(2)} — Well done! 🎉`;
 
 	return (
-		<div className="fixed top-0 right-0 left-0 z-[60] overflow-hidden border-b border-slate-200 bg-slate-100 text-slate-600">
+		<div
+			data-graduation-banner="visible"
+			className="fixed top-0 right-0 left-0 z-[60] overflow-hidden border-b border-slate-200 bg-slate-100 text-slate-600"
+		>
 			<div className="relative flex h-8 items-center">
 				{/* Marquee track */}
 				<div className="flex-1 overflow-hidden">

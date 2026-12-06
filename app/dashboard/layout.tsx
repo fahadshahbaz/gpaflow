@@ -7,7 +7,7 @@ import { TopNav } from "@/components/top-nav";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
 	return (
-		<div className="bg-background text-foreground min-h-screen">
+		<div className="dashboard-shell bg-background text-foreground min-h-screen">
 			<Suspense fallback={null}>
 				<DashboardGraduationBanner />
 			</Suspense>
