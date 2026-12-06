@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 
 process.env.NEXT_PUBLIC_SUPABASE_URL ??= "https://example.supabase.co";
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ??= "sb_publishable_test";
+process.env.SUPABASE_SERVICE_ROLE_KEY ??= "sb_service_role_test";
 
 type ClaimsResult = {
 	data: { claims: Record<string, unknown> } | null;
@@ -21,6 +22,7 @@ const state = {
 	getClaimsCalls: 0,
 	getUserCalls: 0,
 	revalidateCalls: [] as string[],
+	updateTagCalls: [] as string[],
 	dbCalls: [] as DbCall[],
 	claimsResult: { data: null, error: null } as ClaimsResult,
 	exchangeResult: {
@@ -61,6 +63,11 @@ mock.module("next/navigation", {
 
 mock.module("next/cache", {
 	namedExports: {
+		cacheTag: () => {},
+		cacheLife: () => {},
+		updateTag: (tag: string) => {
+			state.updateTagCalls.push(tag);
+		},
 		revalidatePath: (path: string) => {
 			state.revalidateCalls.push(path);
 		},
@@ -148,6 +155,14 @@ mock.module("@supabase/ssr", {
 	},
 });
 
+mock.module("@supabase/supabase-js", {
+	namedExports: {
+		createClient: () => ({
+			from: (table: string) => createQueryBuilder(table),
+		}),
+	},
+});
+
 const queries = await import("@/lib/supabase/queries");
 const mutations = await import("@/lib/supabase/mutations");
 const callbackRoute = await import("@/app/api/auth/callback/route");
@@ -157,6 +172,7 @@ describe("queries and mutations claims boundary", () => {
 		state.getClaimsCalls = 0;
 		state.getUserCalls = 0;
 		state.revalidateCalls = [];
+		state.updateTagCalls = [];
 		state.dbCalls = [];
 		state.claimsResult = {
 			data: {
@@ -218,7 +234,8 @@ describe("queries and mutations claims boundary", () => {
 		assert.ok(insertCall);
 		assert.equal((insertCall.payload as Record<string, unknown>).user_id, "user-abc");
 		assert.equal((insertCall.payload as Record<string, unknown>).semester_number, 3);
-		assert.deepEqual(state.revalidateCalls, ["/dashboard"]);
+		assert.deepEqual(state.revalidateCalls, []);
+		assert.deepEqual(state.updateTagCalls, ["user-data:user-abc"]);
 		assert.equal(state.getUserCalls, 0);
 	});
 

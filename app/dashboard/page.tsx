@@ -1,25 +1,33 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { ActivityDots } from "@/components/dashboard/activity-dots";
 import { GPATrendChart } from "@/components/dashboard/gpa-trend-chart";
 import { GradeProgress } from "@/components/dashboard/grade-progress";
 import { InsightCard } from "@/components/dashboard/insight-card";
 import { StatsCards } from "@/components/dashboard/stats-cards";
+import { resolveUniversitySlug } from "@/lib/grading";
 import { getClaims } from "@/lib/supabase/auth";
 import { getDashboardStats, getSemesters } from "@/lib/supabase/queries";
+import DashboardLoading from "./loading";
 
-export default async function DashboardPage() {
+async function DashboardOverviewContent() {
 	const claims = await getClaims();
 
 	if (!claims?.sub) {
 		redirect("/login");
 	}
 
+	if (!claims.user_metadata?.university) {
+		redirect("/onboarding");
+	}
+
 	const userTargetGpa =
 		typeof claims.user_metadata?.target_gpa === "number" ? claims.user_metadata.target_gpa : 3.5;
+	const university = resolveUniversitySlug(claims.user_metadata.university);
 
 	const [stats, semesters] = await Promise.all([
-		getDashboardStats(claims.sub, userTargetGpa),
-		getSemesters(claims.sub),
+		getDashboardStats(claims.sub, userTargetGpa, university),
+		getSemesters(claims.sub, university),
 	]);
 
 	const userName = claims.user_metadata?.name || claims.email?.split("@")[0] || "User";
@@ -65,5 +73,13 @@ export default async function DashboardPage() {
 				</div>
 			</div>
 		</div>
+	);
+}
+
+export default function DashboardPage() {
+	return (
+		<Suspense fallback={<DashboardLoading />}>
+			<DashboardOverviewContent />
+		</Suspense>
 	);
 }

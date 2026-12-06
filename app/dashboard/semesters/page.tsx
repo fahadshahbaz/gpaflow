@@ -1,19 +1,25 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { AddSemesterDialog } from "@/components/dashboard/add-semester-dialog";
 import { SemesterList } from "@/components/dashboard/semester-list";
+import { resolveUniversitySlug } from "@/lib/grading";
 import { getClaims } from "@/lib/supabase/auth";
 import { getSemesters } from "@/lib/supabase/queries";
-import type { UniversitySlug } from "@/types/grading";
+import SemestersLoading from "./loading";
 
-export default async function SemestersPage() {
+async function SemestersContent() {
 	const claims = await getClaims();
 
 	if (!claims?.sub) {
 		redirect("/login");
 	}
 
-	const semesters = await getSemesters(claims.sub);
-	const university = (claims.user_metadata?.university as UniversitySlug) || "numl";
+	if (!claims.user_metadata?.university) {
+		redirect("/onboarding");
+	}
+
+	const university = resolveUniversitySlug(claims.user_metadata.university);
+	const semesters = await getSemesters(claims.sub, university);
 
 	return (
 		<div className="mx-auto max-w-400 px-4 py-8 sm:px-6">
@@ -41,5 +47,13 @@ export default async function SemestersPage() {
 				<SemesterList semesters={semesters} university={university} />
 			</div>
 		</div>
+	);
+}
+
+export default function SemestersPage() {
+	return (
+		<Suspense fallback={<SemestersLoading />}>
+			<SemestersContent />
+		</Suspense>
 	);
 }

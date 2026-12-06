@@ -3,6 +3,13 @@ import * as gcufEngine from "./gcuf";
 import * as gcwufEngine from "./gcwuf";
 import * as numlEngine from "./numl";
 
+export function resolveUniversitySlug(value: unknown): UniversitySlug {
+	if (value === "gcwuf" || value === "numl" || value === "gcuf_arts" || value === "gcuf_eng") {
+		return value;
+	}
+	return "numl";
+}
+
 /**
  * Get the grading engine for a specific university
  */

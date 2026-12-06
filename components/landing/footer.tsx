@@ -1,8 +1,12 @@
-export function Footer() {
+import { getCurrentYear } from "@/lib/date";
+
+export async function Footer() {
+	const year = await getCurrentYear();
+
 	return (
 		<footer className="relative z-10 mt-auto w-full bg-transparent py-6 text-center text-xs font-medium text-slate-500">
 			<p>
-				© {new Date().getFullYear()} GPAFlow. Made by{" "}
+				© {year} GPAFlow. Made by{" "}
 				<a
 					href="https://fahadshahbaz.dev"
 					target="_blank"

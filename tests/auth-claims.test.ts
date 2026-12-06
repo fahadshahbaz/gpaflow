@@ -53,6 +53,12 @@ mock.module("next/navigation", {
 	},
 });
 
+mock.module("next/cache", {
+	namedExports: {
+		updateTag: () => {},
+	},
+});
+
 mock.module("@supabase/ssr", {
 	namedExports: {
 		createServerClient: () => ({

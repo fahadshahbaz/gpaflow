@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
 import { getUniversityGradingEngine } from "@/lib/grading";
+import { getUserDataCacheTag } from "@/lib/supabase/cache-tags";
 import { createClient } from "@/lib/supabase/server";
 import { subjectSchema } from "@/lib/validations/subject";
 import type { UniversitySlug } from "@/types/grading";
@@ -38,7 +39,7 @@ export async function createSemester(name: string) {
 
 	if (error) throw error;
 
-	revalidatePath("/dashboard");
+	updateTag(getUserDataCacheTag(claims.sub));
 }
 
 export async function deleteSemester(id: string) {
@@ -54,7 +55,7 @@ export async function deleteSemester(id: string) {
 
 	if (error) throw error;
 
-	revalidatePath("/dashboard");
+	updateTag(getUserDataCacheTag(claims.sub));
 }
 
 export async function updateSemester(id: string, name: string) {
@@ -70,7 +71,7 @@ export async function updateSemester(id: string, name: string) {
 
 	if (error) throw error;
 
-	revalidatePath("/dashboard");
+	updateTag(getUserDataCacheTag(claims.sub));
 }
 
 export type SubjectInput = {
@@ -131,7 +132,7 @@ export async function createSubject(semesterId: string, data: SubjectInput) {
 		throw new Error(error.message || "Failed to create subject");
 	}
 
-	revalidatePath("/dashboard");
+	updateTag(getUserDataCacheTag(claims.sub));
 }
 
 export async function updateSubject(
@@ -216,7 +217,7 @@ export async function updateSubject(
 
 	if (error) throw error;
 
-	revalidatePath("/dashboard");
+	updateTag(getUserDataCacheTag(claims.sub));
 }
 
 export async function deleteSubject(subjectId: string, semesterId: string) {
@@ -244,5 +245,5 @@ export async function deleteSubject(subjectId: string, semesterId: string) {
 
 	if (error) throw error;
 
-	revalidatePath("/dashboard");
+	updateTag(getUserDataCacheTag(claims.sub));
 }

@@ -1,9 +1,8 @@
-"use server";
-
-import { cache } from "react";
-import { getUniversityGradingEngine } from "@/lib/grading";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { cacheLife, cacheTag } from "next/cache";
+import { getUniversityGradingEngine, resolveUniversitySlug } from "@/lib/grading";
 import { getClaims } from "@/lib/supabase/auth";
-import { createClient } from "@/lib/supabase/server";
+import { getUserDataCacheTag } from "@/lib/supabase/cache-tags";
 import type {
 	DashboardStats,
 	Semester,
@@ -12,24 +11,36 @@ import type {
 	UniversitySlug,
 } from "@/types/grading";
 
-async function getUserUniversity(): Promise<UniversitySlug> {
-	const claims = await getClaims();
-	const university = claims?.user_metadata?.university;
+function createCacheSupabaseClient() {
+	const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+	const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-	if (
-		university === "gcwuf" ||
-		university === "numl" ||
-		university === "gcuf_arts" ||
-		university === "gcuf_eng"
-	) {
-		return university;
+	if (!url || !serviceKey) {
+		throw new Error("Missing Supabase configuration for cached server queries");
 	}
 
-	return "numl"; // Default fallback
+	return createSupabaseClient(url, serviceKey, {
+		auth: {
+			persistSession: false,
+			autoRefreshToken: false,
+		},
+	});
 }
 
-export const getSemesters = cache(async (userId: string): Promise<Semester[]> => {
-	const [supabase, university] = await Promise.all([createClient(), getUserUniversity()]);
+async function getUserUniversity(expectedUserId: string): Promise<UniversitySlug> {
+	const claims = await getClaims();
+	if (!claims?.sub || claims.sub !== expectedUserId) {
+		throw new Error("Unauthorized");
+	}
+	return resolveUniversitySlug(claims.user_metadata?.university);
+}
+
+async function getCachedSemesters(userId: string, university: UniversitySlug): Promise<Semester[]> {
+	"use cache";
+	cacheTag(getUserDataCacheTag(userId));
+	cacheLife("hours");
+
+	const supabase = createCacheSupabaseClient();
 	const engine = getUniversityGradingEngine(university);
 
 	const { data: semesters, error } = await supabase
@@ -79,7 +90,6 @@ export const getSemesters = cache(async (userId: string): Promise<Semester[]> =>
 		}));
 
 		const sgpa = engine.calculateSGPA(subjectsWithGrades);
-
 		const totalCreditHours = subjectsWithGrades.reduce((sum, s) => sum + s.credit_hours, 0);
 
 		return {
@@ -92,10 +102,18 @@ export const getSemesters = cache(async (userId: string): Promise<Semester[]> =>
 			subjects: subjectsWithGrades,
 		};
 	});
-});
+}
 
-export async function getDashboardStats(userId: string, targetGpa = 3.5): Promise<DashboardStats> {
-	const [semesters, university] = await Promise.all([getSemesters(userId), getUserUniversity()]);
+async function getCachedDashboardStats(
+	userId: string,
+	university: UniversitySlug,
+	targetGpa: number,
+): Promise<DashboardStats> {
+	"use cache";
+	cacheTag(getUserDataCacheTag(userId));
+	cacheLife("hours");
+
+	const semesters = await getCachedSemesters(userId, university);
 	const engine = getUniversityGradingEngine(university);
 
 	const cgpa = engine.calculateCGPA(
@@ -113,4 +131,21 @@ export async function getDashboardStats(userId: string, targetGpa = 3.5): Promis
 		semesterCount: semesters.length,
 		targetGpa,
 	};
+}
+
+export async function getSemesters(
+	userId: string,
+	university?: UniversitySlug,
+): Promise<Semester[]> {
+	const resolvedUniversity = university ?? (await getUserUniversity(userId));
+	return getCachedSemesters(userId, resolvedUniversity);
+}
+
+export async function getDashboardStats(
+	userId: string,
+	targetGpa = 3.5,
+	university?: UniversitySlug,
+): Promise<DashboardStats> {
+	const resolvedUniversity = university ?? (await getUserUniversity(userId));
+	return getCachedDashboardStats(userId, resolvedUniversity, targetGpa);
 }

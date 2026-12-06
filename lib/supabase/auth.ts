@@ -1,8 +1,10 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { getUserDataCacheTag } from "@/lib/supabase/cache-tags";
 import { createClient } from "@/lib/supabase/server";
 import { authSchema } from "@/lib/validations/auth";
 
@@ -131,14 +133,16 @@ export const getUser = cache(async () => {
 async function updateMetadataAndRefresh(
 	supabase: Awaited<ReturnType<typeof createClient>>,
 	data: Record<string, unknown>,
-): Promise<string | null> {
-	const { error } = await supabase.auth.updateUser({ data });
+): Promise<{ error: string | null; userId: string | null }> {
+	const { data: updateData, error } = await supabase.auth.updateUser({ data });
 	if (error) {
-		return error.message;
+		return { error: error.message, userId: null };
 	}
 
-	const { error: refreshError } = await supabase.auth.refreshSession();
-	return refreshError?.message ?? null;
+	const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+	const userId =
+		refreshData?.user?.id ?? refreshData?.session?.user?.id ?? updateData?.user?.id ?? null;
+	return { error: refreshError?.message ?? null, userId };
 }
 
 export async function forgotPassword(
@@ -223,10 +227,10 @@ export async function updateUserName(
 		return { error: "Unauthorized" };
 	}
 
-	const errorMessage = await updateMetadataAndRefresh(supabase, { name: name.trim() });
+	const { error } = await updateMetadataAndRefresh(supabase, { name: name.trim() });
 
-	if (errorMessage) {
-		return { error: errorMessage };
+	if (error) {
+		return { error };
 	}
 
 	return { success: "Name updated successfully" };
@@ -238,10 +242,15 @@ export async function updateTargetGpa(targetGpa: number): Promise<AuthState> {
 	}
 
 	const supabase = await createClient();
-	const errorMessage = await updateMetadataAndRefresh(supabase, { target_gpa: targetGpa });
+	const { error, userId } = await updateMetadataAndRefresh(supabase, { target_gpa: targetGpa });
 
-	if (errorMessage) {
-		return { error: errorMessage };
+	if (error) {
+		return { error };
+	}
+
+	const resolvedUserId = userId ?? (await getClaims())?.sub;
+	if (resolvedUserId) {
+		updateTag(getUserDataCacheTag(resolvedUserId));
 	}
 
 	return { success: "Target GPA updated" };
@@ -251,10 +260,15 @@ export async function updateUniversity(
 	university: import("@/types/grading").UniversitySlug,
 ): Promise<AuthState> {
 	const supabase = await createClient();
-	const errorMessage = await updateMetadataAndRefresh(supabase, { university });
+	const { error, userId } = await updateMetadataAndRefresh(supabase, { university });
 
-	if (errorMessage) {
-		return { error: errorMessage };
+	if (error) {
+		return { error };
+	}
+
+	const resolvedUserId = userId ?? (await getClaims())?.sub;
+	if (resolvedUserId) {
+		updateTag(getUserDataCacheTag(resolvedUserId));
 	}
 
 	return { success: "University updated" };
