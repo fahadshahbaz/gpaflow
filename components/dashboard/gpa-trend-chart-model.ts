@@ -3,6 +3,8 @@ import type { Semester } from "@/types/grading";
 export const GPA_CHART_MAX_Y = 4.1;
 const CONNECTOR_VIEWBOX_WIDTH = 1000;
 const CONNECTOR_VIEWBOX_HEIGHT = 120;
+const MAX_TOOLTIP_BOTTOM_PCT = 62;
+const EDGE_ALIGN_THRESHOLD_PCT = 22;
 
 export interface ChartDataPoint {
 	name: string;
@@ -22,6 +24,22 @@ export interface BarPresentation {
 	labelOpacity: number;
 	useFadedGradient: boolean;
 }
+
+export type TooltipHorizontalAlign = "left" | "center" | "right";
+
+export interface TooltipPlacement {
+	align: TooltipHorizontalAlign;
+	pointerLeftPct: number;
+	bottomPct: number;
+}
+
+export type ChartInteractionAction =
+	| { type: "pointerEnter"; index: number; pointerType: string }
+	| { type: "pointerLeave"; pointerType: string }
+	| { type: "click"; index: number; isTouchTap: boolean }
+	| { type: "focus"; index: number }
+	| { type: "blur" }
+	| { type: "escape" };
 
 /** Builds normalized GPA series points with cumulative weighted CGPA and layout percentages. */
 export function buildGpaTrendPoints(semesters: Semester[]): ChartDataPoint[] {
@@ -118,4 +136,43 @@ export function getBarPresentation(
 		labelOpacity: 1,
 		useFadedGradient: false,
 	};
+}
+
+/** Computes edge-safe horizontal alignment and header-safe vertical placement for the tooltip. */
+export function getTooltipPlacement(point: ChartDataPoint): TooltipPlacement {
+	const align: TooltipHorizontalAlign =
+		point.centerPct <= EDGE_ALIGN_THRESHOLD_PCT
+			? "left"
+			: point.centerPct >= 100 - EDGE_ALIGN_THRESHOLD_PCT
+				? "right"
+				: "center";
+
+	return {
+		align,
+		pointerLeftPct: point.centerPct,
+		bottomPct: Math.min(point.heightPct, MAX_TOOLTIP_BOTTOM_PCT),
+	};
+}
+
+/** Updates active semester index across desktop hover, touch tap, keyboard focus, and dismissal. */
+export function reduceChartActiveIndex(
+	current: number | null,
+	action: ChartInteractionAction,
+): number | null {
+	switch (action.type) {
+		case "pointerEnter":
+			return action.pointerType === "touch" ? current : action.index;
+		case "pointerLeave":
+			return action.pointerType === "touch" ? current : null;
+		case "click":
+			if (action.isTouchTap) {
+				return current === action.index ? null : action.index;
+			}
+			return action.index;
+		case "focus":
+			return action.index;
+		case "blur":
+		case "escape":
+			return null;
+	}
 }

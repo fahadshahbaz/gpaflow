@@ -1,21 +1,25 @@
 "use client";
 
 import { TrendingUp } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import type { Semester } from "@/types/grading";
 import {
 	buildConnectorAreaPath,
 	buildGpaTrendPoints,
 	getBarPresentation,
+	getTooltipPlacement,
+	reduceChartActiveIndex,
 } from "./gpa-trend-chart-model";
 
 interface GPATrendChartProps {
 	semesters: Semester[];
 	targetGpa?: number;
+	defaultActiveIndex?: number | null;
 }
 
-export function GPATrendChart({ semesters }: GPATrendChartProps) {
-	const [activeIndex, setActiveIndex] = useState<number | null>(null);
+export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrendChartProps) {
+	const [activeIndex, setActiveIndex] = useState<number | null>(defaultActiveIndex);
+	const lastPointerTypeRef = useRef<string>("mouse");
 	const gradientId = useId();
 	const tooltipId = useId();
 
@@ -24,8 +28,9 @@ export function GPATrendChart({ semesters }: GPATrendChartProps) {
 
 	const hasData = chartData.length > 0;
 	const resolvedActiveIndex =
-		activeIndex !== null && activeIndex < chartData.length ? activeIndex : null;
+		activeIndex !== null && activeIndex >= 0 && activeIndex < chartData.length ? activeIndex : null;
 	const activePoint = resolvedActiveIndex !== null ? chartData[resolvedActiveIndex] : null;
+	const tooltipPlacement = activePoint ? getTooltipPlacement(activePoint) : null;
 
 	return (
 		<div className="card-skeuo flex h-full flex-col justify-between rounded-[32px] p-5">
@@ -66,17 +71,29 @@ export function GPATrendChart({ semesters }: GPATrendChartProps) {
 							)}
 
 							{/* Floating Pill Tooltip */}
-							{activePoint && (
+							{activePoint && tooltipPlacement && (
 								<div
 									id={tooltipId}
 									role="tooltip"
-									className="animate-fade-in pointer-events-none absolute z-20 flex -translate-x-1/2 flex-col items-center whitespace-nowrap transition-all duration-150 select-none"
+									className="animate-in fade-in pointer-events-none absolute inset-x-0 z-20 duration-150 select-none"
 									style={{
-										left: `${activePoint.centerPct}%`,
-										bottom: `calc(${activePoint.heightPct}% + 4px)`,
+										bottom: `calc(${tooltipPlacement.bottomPct}% + 4px)`,
 									}}
 								>
-									<div className="flex items-center gap-2.5 rounded-full border border-slate-800 bg-slate-900/95 px-4 py-1.5 text-[11px] font-medium text-slate-100 shadow-[0_12px_30px_rgba(15,23,42,0.25)] backdrop-blur-md">
+									<div
+										className={`absolute bottom-[26px] flex items-center gap-2.5 rounded-full border border-slate-800 bg-slate-900/95 px-4 py-1.5 text-[11px] font-medium whitespace-nowrap text-slate-100 shadow-[0_12px_30px_rgba(15,23,42,0.25)] backdrop-blur-md ${
+											tooltipPlacement.align === "left"
+												? "left-0"
+												: tooltipPlacement.align === "right"
+													? "right-0"
+													: "-translate-x-1/2"
+										}`}
+										style={
+											tooltipPlacement.align === "center"
+												? { left: `${tooltipPlacement.pointerLeftPct}%` }
+												: undefined
+										}
+									>
 										<span className="font-bold text-white">{activePoint.semester}</span>
 										<span className="h-3 w-[1px] bg-slate-800" />
 										<span className="flex items-center gap-1">
@@ -94,7 +111,10 @@ export function GPATrendChart({ semesters }: GPATrendChartProps) {
 										</span>
 									</div>
 									{/* Hollow pointer dot */}
-									<div className="mt-1.5 flex flex-col items-center">
+									<div
+										className="absolute bottom-0 flex -translate-x-1/2 flex-col items-center"
+										style={{ left: `${tooltipPlacement.pointerLeftPct}%` }}
+									>
 										<div className="h-2.5 w-[1px] bg-slate-400/50" />
 										<div className="border-primary mt-0.5 h-2 w-2 animate-pulse rounded-full border bg-white shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
 									</div>
@@ -104,10 +124,17 @@ export function GPATrendChart({ semesters }: GPATrendChartProps) {
 							{/* Semester Bars */}
 							<div
 								className="relative z-10 flex h-full w-full items-end"
-								onMouseLeave={() => setActiveIndex(null)}
+								onPointerLeave={(e) =>
+									setActiveIndex((prev) =>
+										reduceChartActiveIndex(prev, {
+											type: "pointerLeave",
+											pointerType: e.pointerType,
+										}),
+									)
+								}
 								onBlur={(e) => {
 									if (!e.currentTarget.contains(e.relatedTarget)) {
-										setActiveIndex(null);
+										setActiveIndex((prev) => reduceChartActiveIndex(prev, { type: "blur" }));
 									}
 								}}
 							>
@@ -121,11 +148,39 @@ export function GPATrendChart({ semesters }: GPATrendChartProps) {
 											className="group flex h-full flex-1 cursor-pointer items-end justify-center px-[3px] focus:outline-none"
 											aria-label={`${item.semester} (${item.name}): SGPA ${item.sgpa.toFixed(2)}, CGPA ${item.cgpa.toFixed(2)}`}
 											aria-describedby={visual.isActive ? tooltipId : undefined}
-											onMouseEnter={() => setActiveIndex(index)}
-											onFocus={() => setActiveIndex(index)}
+											onPointerDown={(e) => {
+												lastPointerTypeRef.current = e.pointerType;
+											}}
+											onPointerEnter={(e) =>
+												setActiveIndex((prev) =>
+													reduceChartActiveIndex(prev, {
+														type: "pointerEnter",
+														index,
+														pointerType: e.pointerType,
+													}),
+												)
+											}
+											onClick={(e) => {
+												const isTouchTap = lastPointerTypeRef.current === "touch" && e.detail > 0;
+												setActiveIndex((prev) =>
+													reduceChartActiveIndex(prev, {
+														type: "click",
+														index,
+														isTouchTap,
+													}),
+												);
+											}}
+											onFocus={() =>
+												setActiveIndex((prev) =>
+													reduceChartActiveIndex(prev, { type: "focus", index }),
+												)
+											}
 											onKeyDown={(e) => {
+												lastPointerTypeRef.current = "mouse";
 												if (e.key === "Escape") {
-													setActiveIndex(null);
+													setActiveIndex((prev) =>
+														reduceChartActiveIndex(prev, { type: "escape" }),
+													);
 												}
 											}}
 										>
@@ -188,34 +243,36 @@ export function GPATrendChart({ semesters }: GPATrendChartProps) {
 					{/* Faint Mock Chart Path */}
 					<svg
 						className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.04]"
+						viewBox="0 0 100 100"
 						preserveAspectRatio="none"
 						role="img"
 						aria-label="Decorative Mock Chart Path"
 					>
 						<title>Decorative Mock Chart Path</title>
 						{/* Mock bars */}
-						<rect x="10%" y="60%" width="8%" height="40%" fill="var(--primary)" rx="3" />
-						<rect x="25%" y="45%" width="8%" height="55%" fill="var(--primary)" rx="3" />
-						<rect x="40%" y="55%" width="8%" height="45%" fill="var(--primary)" rx="3" />
-						<rect x="55%" y="30%" width="8%" height="70%" fill="var(--primary)" rx="3" />
-						<rect x="70%" y="40%" width="8%" height="60%" fill="var(--primary)" rx="3" />
-						<rect x="85%" y="20%" width="8%" height="80%" fill="var(--primary)" rx="3" />
+						<rect x="10" y="60" width="8" height="40" fill="var(--primary)" rx="1.5" />
+						<rect x="25" y="45" width="8" height="55" fill="var(--primary)" rx="1.5" />
+						<rect x="40" y="55" width="8" height="45" fill="var(--primary)" rx="1.5" />
+						<rect x="55" y="30" width="8" height="70" fill="var(--primary)" rx="1.5" />
+						<rect x="70" y="40" width="8" height="60" fill="var(--primary)" rx="1.5" />
+						<rect x="85" y="20" width="8" height="80" fill="var(--primary)" rx="1.5" />
 
 						{/* Mock Trend Line */}
 						<path
-							d="M 14% 60% Q 29% 45% 44% 55% T 74% 40% T 89% 20%"
+							d="M 14 60 Q 29 45 44 55 T 74 40 T 89 20"
 							fill="none"
 							stroke="var(--primary)"
 							strokeWidth="2.5"
 							strokeDasharray="4 4"
+							vectorEffect="non-scaling-stroke"
 						/>
 						{/* Mock Dots */}
-						<circle cx="14%" cy="60%" r="3.5" fill="var(--primary)" />
-						<circle cx="29%" cy="45%" r="3.5" fill="var(--primary)" />
-						<circle cx="44%" cy="55%" r="3.5" fill="var(--primary)" />
-						<circle cx="59%" cy="30%" r="3.5" fill="var(--primary)" />
-						<circle cx="74%" cy="40%" r="3.5" fill="var(--primary)" />
-						<circle cx="89%" cy="20%" r="3.5" fill="var(--primary)" />
+						<circle cx="14" cy="60" r="1.4" fill="var(--primary)" />
+						<circle cx="29" cy="45" r="1.4" fill="var(--primary)" />
+						<circle cx="44" cy="55" r="1.4" fill="var(--primary)" />
+						<circle cx="59" cy="30" r="1.4" fill="var(--primary)" />
+						<circle cx="74" cy="40" r="1.4" fill="var(--primary)" />
+						<circle cx="89" cy="20" r="1.4" fill="var(--primary)" />
 					</svg>
 
 					{/* Content Call-To-Action */}

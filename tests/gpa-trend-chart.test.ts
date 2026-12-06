@@ -104,15 +104,74 @@ describe("GPA trend chart model", () => {
 		assert.equal(dimmed.labelOpacity, 0.3);
 		assert.equal(dimmed.useFadedGradient, true);
 	});
+
+	it("clamps tall-bar tooltip elevation and aligns edge-bar pills inside bounds", () => {
+		const points = model.buildGpaTrendPoints(eightSemesters);
+		const leftEdge = model.getTooltipPlacement(points[0]);
+		const middle = model.getTooltipPlacement(points[4]);
+		const rightEdge = model.getTooltipPlacement(points[7]);
+
+		assert.equal(leftEdge.align, "left");
+		assert.equal(leftEdge.pointerLeftPct, 6.25);
+		assert.equal(leftEdge.bottomPct, 62);
+
+		assert.equal(middle.align, "center");
+		assert.equal(middle.pointerLeftPct, 56.25);
+
+		assert.equal(rightEdge.align, "right");
+		assert.equal(rightEdge.pointerLeftPct, 93.75);
+		assert.equal(rightEdge.bottomPct, 62);
+
+		const lowBarPoints = model.buildGpaTrendPoints([makeSemester(1, "Low", 1.8, 15)]);
+		const lowPlacement = model.getTooltipPlacement(lowBarPoints[0]);
+		assert.equal(lowPlacement.align, "center");
+		assert.ok(lowPlacement.bottomPct < 45);
+	});
+
+	it("handles desktop hover, touch tap toggle, keyboard focus, escape, and blur transitions", () => {
+		let active: number | null = null;
+
+		active = model.reduceChartActiveIndex(active, {
+			type: "pointerEnter",
+			index: 2,
+			pointerType: "mouse",
+		});
+		assert.equal(active, 2);
+
+		active = model.reduceChartActiveIndex(active, { type: "pointerLeave", pointerType: "mouse" });
+		assert.equal(active, null);
+
+		// Touch pointerEnter does not trigger before click; tap toggles open/closed
+		active = model.reduceChartActiveIndex(active, {
+			type: "pointerEnter",
+			index: 1,
+			pointerType: "touch",
+		});
+		assert.equal(active, null);
+		active = model.reduceChartActiveIndex(active, { type: "click", index: 1, isTouchTap: true });
+		assert.equal(active, 1);
+		active = model.reduceChartActiveIndex(active, { type: "click", index: 1, isTouchTap: true });
+		assert.equal(active, null);
+
+		active = model.reduceChartActiveIndex(active, { type: "focus", index: 3 });
+		assert.equal(active, 3);
+		active = model.reduceChartActiveIndex(active, { type: "escape" });
+		assert.equal(active, null);
+
+		active = model.reduceChartActiveIndex(2, { type: "blur" });
+		assert.equal(active, null);
+	});
 });
 
 describe("GPATrendChart component and zero-recharts dependency boundary", () => {
-	it("renders empty-state preview when no semesters exist", () => {
+	it("renders empty-state preview with valid numeric SVG coordinates when no semesters exist", () => {
 		const html = renderToStaticMarkup(createElement(GPATrendChart, { semesters: [] }));
 
 		assert.match(html, /GPA Progression/);
 		assert.match(html, /No Academic Data Yet/);
 		assert.match(html, /Decorative Mock Chart Path/);
+		assert.match(html, /<svg[^>]*viewBox="0 0 100 100"/);
+		assert.doesNotMatch(html, /<path[^>]*d="[^"]*%/);
 	});
 
 	it("renders native SVG/HTML S1-S8 bars, connecting area path, and accessible labels without recharts", () => {
@@ -129,6 +188,30 @@ describe("GPATrendChart component and zero-recharts dependency boundary", () => 
 		assert.match(html, /<svg[^>]*viewBox="0 0 1000 120"[^>]*>[\s\S]*<path d="M /);
 		assert.match(html, /<button[^>]*type="button"/);
 		assert.doesNotMatch(html, /recharts/i);
+	});
+
+	it("renders interactive tooltip pill, active bar highlight, dimmed bars, and edge-safe alignment", () => {
+		const leftEdgeHtml = renderToStaticMarkup(
+			createElement(GPATrendChart, { semesters: eightSemesters, defaultActiveIndex: 0 }),
+		);
+
+		assert.match(leftEdgeHtml, /role="tooltip"/);
+		assert.match(leftEdgeHtml, /aria-describedby="/);
+		assert.match(leftEdgeHtml, /Fall 2022/);
+		assert.match(leftEdgeHtml, /SGPA:<\/span><span[^>]*>3\.20<\/span>/);
+		assert.match(leftEdgeHtml, /CGPA:<\/span><span[^>]*>3\.20<\/span>/);
+		assert.match(leftEdgeHtml, /opacity:1/);
+		assert.match(leftEdgeHtml, /opacity:0\.25/);
+		assert.match(leftEdgeHtml, /opacity:0\.3/);
+		assert.match(leftEdgeHtml, /animate-in fade-in/);
+		assert.doesNotMatch(leftEdgeHtml, /animate-fade-in/);
+		assert.match(leftEdgeHtml, /\bleft-0\b/);
+
+		const rightEdgeHtml = renderToStaticMarkup(
+			createElement(GPATrendChart, { semesters: eightSemesters, defaultActiveIndex: 7 }),
+		);
+		assert.match(rightEdgeHtml, /Spring 2026/);
+		assert.match(rightEdgeHtml, /\bright-0\b/);
 	});
 
 	it("removes recharts from dependencies, chart source, and deletes any lazy wrapper", () => {
