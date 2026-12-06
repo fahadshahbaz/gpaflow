@@ -2,7 +2,7 @@
 
 import { Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { type AuthState, updateUserName } from "@/lib/supabase/auth";
 
@@ -13,14 +13,32 @@ interface SettingsFormProps {
 
 export function SettingsForm({ initialName, initialEmail }: SettingsFormProps) {
 	const router = useRouter();
-	const [state, formAction, isPending] = useActionState<AuthState, FormData>(updateUserName, {});
+	const [status, setStatus] = useState<AuthState>({});
+	const [isPending, startTransition] = useTransition();
+	const shouldResetStatus = useRef(false);
 
-	// Refresh server components to update layouts (like TopNav) on success
-	useEffect(() => {
-		if (state.success) {
-			router.refresh();
-		}
-	}, [state.success, router]);
+	function handleSubmit(formData: FormData) {
+		setStatus({});
+		shouldResetStatus.current = false;
+		startTransition(async () => {
+			const result = await updateUserName({}, formData);
+			setStatus(result);
+			if (result.success) {
+				shouldResetStatus.current = true;
+				router.refresh();
+			}
+		});
+	}
+
+	// Clear stale status message when Cache Components Activity hides this route
+	useLayoutEffect(() => {
+		return () => {
+			if (shouldResetStatus.current) {
+				shouldResetStatus.current = false;
+				setStatus({});
+			}
+		};
+	}, []);
 
 	return (
 		<div className="mx-auto w-full max-w-xl">
@@ -43,7 +61,7 @@ export function SettingsForm({ initialName, initialEmail }: SettingsFormProps) {
 
 				{/* Form Section */}
 				<div className="p-6 sm:p-8">
-					<form action={formAction} className="space-y-6">
+					<form action={handleSubmit} className="space-y-6">
 						{/* Name Field */}
 						<div>
 							<label
@@ -74,16 +92,16 @@ export function SettingsForm({ initialName, initialEmail }: SettingsFormProps) {
 						</div>
 
 						{/* Status Messages */}
-						{state.error && (
+						{status.error && (
 							<div className="animate-in fade-in slide-in-from-top-1 rounded-xl border border-rose-100 bg-rose-50 p-3.5 duration-200">
-								<p className="text-sm font-medium text-rose-600">{state.error}</p>
+								<p className="text-sm font-medium text-rose-600">{status.error}</p>
 							</div>
 						)}
 
-						{state.success && (
+						{status.success && (
 							<div className="animate-in fade-in slide-in-from-top-1 flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3.5 duration-200">
 								<Check className="h-4 w-4 text-emerald-500" />
-								<p className="text-sm font-medium text-emerald-600">{state.success}</p>
+								<p className="text-sm font-medium text-emerald-600">{status.success}</p>
 							</div>
 						)}
 

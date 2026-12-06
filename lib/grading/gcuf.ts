@@ -53,9 +53,10 @@ export const GCUF_GP_MAP: Record<number, number> = {
  * Calculates percentage and rounds UP to the next whole number.
  * "Fraction in obtained percentage marks of a course will be rounded to the next whole number"
  */
-export function getRoundedPercentage(obtainedMarks: number, totalMarks = 100): number {
-	if (totalMarks <= 0) return 0;
-	const rawPercentage = (obtainedMarks / totalMarks) * 100;
+export function getRoundedPercentage(obtainedMarks: number, totalMarks?: number | null): number {
+	const total = totalMarks ?? 100;
+	if (total <= 0) return 0;
+	const rawPercentage = (obtainedMarks / total) * 100;
 	return Math.ceil(rawPercentage);
 }
 
@@ -66,7 +67,7 @@ export function getRoundedPercentage(obtainedMarks: number, totalMarks = 100): n
 export function calculateArtsGradePoint(
 	obtainedMarks: number,
 	_creditHours: number,
-	totalMarks = 100,
+	totalMarks?: number | null,
 ): number {
 	const percentage = getRoundedPercentage(obtainedMarks, totalMarks);
 
@@ -79,7 +80,7 @@ export function calculateArtsGradePoint(
 export function getArtsLetterGrade(
 	obtainedMarks: number,
 	_creditHours: number,
-	totalMarks = 100,
+	totalMarks?: number | null,
 ): LetterGrade {
 	const percentage = getRoundedPercentage(obtainedMarks, totalMarks);
 
@@ -130,7 +131,7 @@ export function calculateArtsSGPA(
 export function calculateEngGradePoint(
 	obtainedMarks: number,
 	_creditHours: number,
-	totalMarks = 100,
+	totalMarks?: number | null,
 ): number {
 	const percentage = getRoundedPercentage(obtainedMarks, totalMarks);
 
@@ -144,7 +145,7 @@ export function calculateEngGradePoint(
 export function getEngLetterGrade(
 	obtainedMarks: number,
 	_creditHours: number,
-	totalMarks = 100,
+	totalMarks?: number | null,
 ): LetterGrade {
 	const percentage = getRoundedPercentage(obtainedMarks, totalMarks);
 

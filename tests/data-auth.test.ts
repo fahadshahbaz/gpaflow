@@ -85,13 +85,17 @@ function createQueryBuilder(table: string) {
 		const action = singleMode ? `${mode}:single` : mode;
 		state.dbCalls.push({ table, action, payload, filters: [...filters] });
 		if (mode === "insert") {
-			return state.tableHandlers[table]?.insert?.(payload) ?? { error: null };
+			return (
+				state.tableHandlers[table]?.insert?.(payload) ?? { data: { id: "new-id" }, error: null }
+			);
 		}
 		if (mode === "update") {
-			return state.tableHandlers[table]?.update?.(payload) ?? { error: null };
+			return (
+				state.tableHandlers[table]?.update?.(payload) ?? { data: { id: "row-1" }, error: null }
+			);
 		}
 		if (mode === "delete") {
-			return state.tableHandlers[table]?.delete?.() ?? { error: null };
+			return state.tableHandlers[table]?.delete?.() ?? { data: { id: "row-1" }, error: null };
 		}
 		return (
 			(await state.tableHandlers[table]?.select?.()) ?? {
@@ -104,10 +108,7 @@ function createQueryBuilder(table: string) {
 	// Defer execution one microtask so chained .eq/.order/.limit/.single calls finish first
 	const promise = Promise.resolve().then(() => execute());
 	const builder = Object.assign(promise, {
-		select: () => {
-			mode = "select";
-			return builder;
-		},
+		select: () => builder,
 		insert: (data: unknown) => {
 			mode = "insert";
 			payload = data;
@@ -129,6 +130,10 @@ function createQueryBuilder(table: string) {
 		order: () => builder,
 		limit: () => builder,
 		single: () => {
+			singleMode = true;
+			return builder;
+		},
+		maybeSingle: () => {
 			singleMode = true;
 			return builder;
 		},
@@ -282,26 +287,28 @@ describe("queries and mutations claims boundary", () => {
 		assert.equal(state.getUserCalls, 0);
 	});
 
-	it("mutations reject with Unauthorized when getClaims returns null", async () => {
+	it("mutations return Unauthorized error when getClaims returns null", async () => {
 		state.claimsResult = { data: null, error: null };
 
-		await assert.rejects(() => mutations.createSemester("Fall"), /Unauthorized/);
-		await assert.rejects(() => mutations.updateSemester("sem-1", "Renamed"), /Unauthorized/);
-		await assert.rejects(() => mutations.deleteSemester("sem-1"), /Unauthorized/);
-		await assert.rejects(
-			() =>
-				mutations.createSubject("sem-1", {
+		assert.equal((await mutations.createSemester("Fall")).error, "Unauthorized");
+		assert.equal((await mutations.updateSemester("sem-1", "Renamed")).error, "Unauthorized");
+		assert.equal((await mutations.deleteSemester("sem-1")).error, "Unauthorized");
+		assert.equal(
+			(
+				await mutations.createSubject("sem-1", {
 					name: "Math",
 					obtained_marks: 80,
 					credit_hours: 3,
-				}),
-			/Unauthorized/,
+				})
+			).error,
+			"Unauthorized",
 		);
-		await assert.rejects(
-			() => mutations.updateSubject("sub-1", "sem-1", { name: "Physics" }),
-			/Unauthorized/,
+		assert.equal(
+			(await mutations.updateSubject("sub-1", "sem-1", { name: "Physics" })).error,
+			"Unauthorized",
 		);
-		await assert.rejects(() => mutations.deleteSubject("sub-1", "sem-1"), /Unauthorized/);
+		assert.equal((await mutations.deleteSubject("sub-1", "sem-1")).error, "Unauthorized");
+		await assert.rejects(() => queries.getSemesters("user-abc", "gcuf_arts"), /Unauthorized/);
 		assert.equal(state.getUserCalls, 0);
 	});
 

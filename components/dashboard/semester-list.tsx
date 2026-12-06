@@ -55,10 +55,10 @@ export function SemesterList({
 		subject: Subject;
 		semesterId: string;
 	} | null>(null);
-	const [activeSemesterId, setActiveSemesterId] = useState<string | null>(null);
+	const [activeSemesterNumber, setActiveSemesterNumber] = useState<number | null>(null);
 
-	const toggleExpanded = (semesterId: string) => {
-		setActiveSemesterId((prev) => (prev === semesterId ? null : semesterId));
+	const toggleExpanded = (semesterNumber: number) => {
+		setActiveSemesterNumber((prev) => (prev === semesterNumber ? null : semesterNumber));
 	};
 
 	if (semesters.length === 0) {
@@ -79,7 +79,7 @@ export function SemesterList({
 		<>
 			<div className="space-y-3">
 				{semesters.map((semester, index) => {
-					const isCurrentExpanded = activeSemesterId === semester.id;
+					const isCurrentExpanded = activeSemesterNumber === semester.semester_number;
 					const isSemesterPending = semester.id.startsWith("optimistic-");
 
 					return (
@@ -90,10 +90,10 @@ export function SemesterList({
 						>
 							{/* Accordion Trigger Header */}
 							<div
-								onClick={() => toggleExpanded(semester.id)}
+								onClick={() => toggleExpanded(semester.semester_number)}
 								onKeyDown={(e) => {
 									if (e.key === "Enter" || e.key === " ") {
-										toggleExpanded(semester.id);
+										toggleExpanded(semester.semester_number);
 									}
 								}}
 								role="button"

@@ -45,7 +45,11 @@ export function DeleteSubjectDialog({
 		setError(null);
 
 		try {
-			await deleteSubject(subjectId, semesterId);
+			const result = await deleteSubject(subjectId, semesterId);
+			if (result?.error) {
+				setError(result.error);
+				return;
+			}
 			onOpenChange(false);
 		} catch (err: unknown) {
 			setError(err instanceof Error ? err.message : "Failed to delete subject");

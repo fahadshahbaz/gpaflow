@@ -49,7 +49,11 @@ export function AddSemesterDialog({
 		setError(null);
 
 		try {
-			await createSemester(name);
+			const result = await createSemester(name);
+			if (result?.error) {
+				setError(result.error);
+				return;
+			}
 			setOpen(false);
 			setName("");
 		} catch (err: unknown) {

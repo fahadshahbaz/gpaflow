@@ -134,12 +134,16 @@ export function AddSubjectDialog({
 		setError(null);
 
 		try {
-			await createSubject(semesterId, {
+			const result = await createSubject(semesterId, {
 				name: trimmedName,
 				obtained_marks: marksNum,
 				total_marks: showTotalMarks ? totalMarksNum : undefined,
 				credit_hours: creditHoursNum,
 			});
+			if (result?.error) {
+				setError(result.error);
+				return;
+			}
 			setOpen(false);
 			resetForm();
 		} catch (err: unknown) {

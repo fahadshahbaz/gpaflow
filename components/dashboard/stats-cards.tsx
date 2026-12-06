@@ -10,9 +10,12 @@ import {
 	TrendingUp,
 	X,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useOptimistic, useState, useTransition } from "react";
-import { computeTargetGpaProgress } from "@/lib/optimistic/dashboard";
+import {
+	computeTargetGpaProgress,
+	parseTargetGpaInput,
+	runOptimisticAction,
+} from "@/lib/optimistic/dashboard";
 import { updateTargetGpa } from "@/lib/supabase/auth";
 import type { Semester } from "@/types/grading";
 
@@ -31,7 +34,6 @@ export function StatsCards({
 	targetGpa,
 	semesters,
 }: StatsCardsProps) {
-	const router = useRouter();
 	const [optimisticTargetGpa, setOptimisticTargetGpa] = useOptimistic(targetGpa);
 	const [isEditing, setIsEditing] = useState(false);
 	const [editValue, setEditValue] = useState(targetGpa.toString());
@@ -60,9 +62,9 @@ export function StatsCards({
 	}, [optimisticTargetGpa]);
 
 	const handleSave = useCallback(() => {
-		const value = Number.parseFloat(editValue);
+		const value = parseTargetGpaInput(editValue);
 
-		if (Number.isNaN(value) || value < 0 || value > 4) {
+		if (value === null) {
 			setError("Enter a valid GPA (0-4)");
 			return;
 		}
@@ -70,21 +72,17 @@ export function StatsCards({
 		setError(null);
 		setIsEditing(false);
 		startTransition(async () => {
-			setOptimisticTargetGpa(value);
-			try {
-				const result = await updateTargetGpa(value);
-				if (result.error) {
-					setError(result.error);
+			await runOptimisticAction({
+				applyOptimistic: () => setOptimisticTargetGpa(value),
+				mutate: () => updateTargetGpa(value),
+				fallbackError: "Failed to update Target GPA",
+				onError: (message) => {
+					setError(message);
 					setEditValue(targetGpa.toString());
-				} else {
-					router.refresh();
-				}
-			} catch (err: unknown) {
-				setError(err instanceof Error && err.message ? err.message : "Failed to update Target GPA");
-				setEditValue(targetGpa.toString());
-			}
+				},
+			});
 		});
-	}, [editValue, router, setOptimisticTargetGpa, targetGpa]);
+	}, [editValue, setOptimisticTargetGpa, targetGpa]);
 
 	const handleCancel = useCallback(() => {
 		setIsEditing(false);

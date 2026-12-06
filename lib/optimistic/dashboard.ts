@@ -30,7 +30,7 @@ export type SemesterOptimisticAction =
 			type: "delete-subject";
 			semesterId: string;
 			subjectId: string;
-			university?: UniversitySlug;
+			university: UniversitySlug;
 	  };
 
 function buildOptimisticSubject(
@@ -59,7 +59,7 @@ function buildOptimisticSubject(
 function recalculateSemester(
 	semester: Semester,
 	subjects: Subject[],
-	university: UniversitySlug = "numl",
+	university: UniversitySlug,
 ): Semester {
 	const engine = getUniversityGradingEngine(university);
 	const totalCreditHours = subjects.reduce((sum, s) => sum + s.credit_hours, 0);
@@ -145,6 +145,18 @@ export function applySemesterOptimisticAction(
 	}
 }
 
+export function parseTargetGpaInput(rawValue: string): number | null {
+	const trimmed = rawValue.trim();
+	if (!/^\d+(\.\d+)?$/.test(trimmed)) {
+		return null;
+	}
+	const parsed = Number(trimmed);
+	if (!Number.isFinite(parsed) || parsed < 0 || parsed > 4) {
+		return null;
+	}
+	return parsed;
+}
+
 export function computeTargetGpaProgress(cgpa: number, targetGpa: number) {
 	const isTargetMet = cgpa >= targetGpa;
 	const percentageToTarget = targetGpa > 0 ? Math.min((cgpa / targetGpa) * 100, 100) : 0;
@@ -154,4 +166,26 @@ export function computeTargetGpaProgress(cgpa: number, targetGpa: number) {
 		percentageToTarget,
 		pointsNeeded,
 	};
+}
+
+export async function runOptimisticAction<T extends { error?: string }>(options: {
+	applyOptimistic: () => void;
+	mutate: () => Promise<T>;
+	fallbackError: string;
+	onError: (message: string) => void;
+	onSuccess?: () => void;
+}): Promise<boolean> {
+	options.applyOptimistic();
+	try {
+		const result = await options.mutate();
+		if (result?.error) {
+			options.onError(result.error);
+			return false;
+		}
+		options.onSuccess?.();
+		return true;
+	} catch (err: unknown) {
+		options.onError(err instanceof Error && err.message ? err.message : options.fallbackError);
+		return false;
+	}
 }

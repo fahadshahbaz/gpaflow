@@ -140,12 +140,16 @@ export function EditSubjectDialog({
 		setError(null);
 
 		try {
-			await updateSubject(subject.id, semesterId, {
+			const result = await updateSubject(subject.id, semesterId, {
 				name: trimmedName,
 				obtained_marks: marksNum,
 				total_marks: showTotalMarks ? totalMarksNum : undefined,
 				credit_hours: creditHoursNum,
 			});
+			if (result?.error) {
+				setError(result.error);
+				return;
+			}
 			onOpenChange(false);
 		} catch (err: unknown) {
 			setError(err instanceof Error ? err.message : "Failed to update subject");

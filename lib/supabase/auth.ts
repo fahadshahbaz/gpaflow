@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { isUniversitySlug } from "@/lib/grading";
 import { getUserDataCacheTag } from "@/lib/supabase/cache-tags";
 import { createClient } from "@/lib/supabase/server";
 import { authSchema } from "@/lib/validations/auth";
@@ -237,7 +238,12 @@ export async function updateUserName(
 }
 
 export async function updateTargetGpa(targetGpa: number): Promise<AuthState> {
-	if (targetGpa < 0 || targetGpa > 4) {
+	if (
+		typeof targetGpa !== "number" ||
+		!Number.isFinite(targetGpa) ||
+		targetGpa < 0 ||
+		targetGpa > 4
+	) {
 		return { error: "Target GPA must be between 0 and 4" };
 	}
 
@@ -259,6 +265,10 @@ export async function updateTargetGpa(targetGpa: number): Promise<AuthState> {
 export async function updateUniversity(
 	university: import("@/types/grading").UniversitySlug,
 ): Promise<AuthState> {
+	if (!isUniversitySlug(university)) {
+		return { error: "Unsupported university" };
+	}
+
 	const supabase = await createClient();
 	const { error, userId } = await updateMetadataAndRefresh(supabase, { university });
 

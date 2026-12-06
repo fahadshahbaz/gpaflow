@@ -1,11 +1,11 @@
 "use client";
 
 import { AlertCircle, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import {
 	applySemesterOptimisticAction,
 	type OptimisticSubjectPayload,
+	runOptimisticAction,
 	type SemesterOptimisticAction,
 } from "@/lib/optimistic/dashboard";
 import {
@@ -13,6 +13,7 @@ import {
 	createSubject,
 	deleteSemester,
 	deleteSubject,
+	type MutationResult,
 	type SubjectInput,
 	updateSemester,
 	updateSubject,
@@ -27,7 +28,6 @@ interface SemestersWorkspaceProps {
 }
 
 export function SemestersWorkspace({ semesters, university }: SemestersWorkspaceProps) {
-	const router = useRouter();
 	const [optimisticSemesters, addOptimistic] = useOptimistic(
 		semesters,
 		applySemesterOptimisticAction,
@@ -35,26 +35,25 @@ export function SemestersWorkspace({ semesters, university }: SemestersWorkspace
 	const [, startTransition] = useTransition();
 	const [error, setError] = useState<string | null>(null);
 
-	function runOptimisticMutation(
+	function dispatchOptimisticMutation(
 		action: SemesterOptimisticAction,
-		serverMutation: () => Promise<void>,
-		fallbackMessage: string,
+		serverMutation: () => Promise<MutationResult>,
+		fallbackError: string,
 	) {
 		setError(null);
 		startTransition(async () => {
-			addOptimistic(action);
-			try {
-				await serverMutation();
-				router.refresh();
-			} catch (err: unknown) {
-				setError(err instanceof Error && err.message ? err.message : fallbackMessage);
-			}
+			await runOptimisticAction({
+				applyOptimistic: () => addOptimistic(action),
+				mutate: serverMutation,
+				fallbackError,
+				onError: setError,
+			});
 		});
 	}
 
 	function handleCreateSemester(name: string) {
 		const tempId = `optimistic-sem-${crypto.randomUUID()}`;
-		runOptimisticMutation(
+		dispatchOptimisticMutation(
 			{
 				type: "add-semester",
 				tempId,
@@ -67,7 +66,7 @@ export function SemestersWorkspace({ semesters, university }: SemestersWorkspace
 	}
 
 	function handleUpdateSemester(semesterId: string, name: string) {
-		runOptimisticMutation(
+		dispatchOptimisticMutation(
 			{ type: "edit-semester", semesterId, name },
 			() => updateSemester(semesterId, name),
 			"Failed to update semester",
@@ -75,7 +74,7 @@ export function SemestersWorkspace({ semesters, university }: SemestersWorkspace
 	}
 
 	function handleDeleteSemester(semesterId: string) {
-		runOptimisticMutation(
+		dispatchOptimisticMutation(
 			{ type: "delete-semester", semesterId },
 			() => deleteSemester(semesterId),
 			"Failed to delete semester",
@@ -84,7 +83,7 @@ export function SemestersWorkspace({ semesters, university }: SemestersWorkspace
 
 	function handleCreateSubject(semesterId: string, data: SubjectInput) {
 		const tempId = `optimistic-sub-${crypto.randomUUID()}`;
-		runOptimisticMutation(
+		dispatchOptimisticMutation(
 			{
 				type: "add-subject",
 				semesterId,
@@ -102,7 +101,7 @@ export function SemestersWorkspace({ semesters, university }: SemestersWorkspace
 		semesterId: string,
 		data: OptimisticSubjectPayload,
 	) {
-		runOptimisticMutation(
+		dispatchOptimisticMutation(
 			{
 				type: "edit-subject",
 				semesterId,
@@ -116,7 +115,7 @@ export function SemestersWorkspace({ semesters, university }: SemestersWorkspace
 	}
 
 	function handleDeleteSubject(subjectId: string, semesterId: string) {
-		runOptimisticMutation(
+		dispatchOptimisticMutation(
 			{
 				type: "delete-subject",
 				semesterId,

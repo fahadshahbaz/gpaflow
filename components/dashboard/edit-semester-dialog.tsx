@@ -54,7 +54,11 @@ export function EditSemesterDialog({
 		setError(null);
 
 		try {
-			await updateSemester(semesterId, name);
+			const result = await updateSemester(semesterId, name);
+			if (result?.error) {
+				setError(result.error);
+				return;
+			}
 			onOpenChange(false);
 		} catch (err: unknown) {
 			setError(err instanceof Error ? err.message : "Failed to update semester");

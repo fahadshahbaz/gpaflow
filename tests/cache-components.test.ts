@@ -16,6 +16,31 @@ type DbCall = {
 	filters: Array<[string, unknown]>;
 };
 
+const defaultSemestersRows = [
+	{
+		id: "sem-1",
+		name: "Fall 2025",
+		semester_number: 1,
+		year: 2025,
+		subjects: [
+			{
+				id: "sub-1",
+				name: "Algorithms",
+				obtained_marks: 85,
+				total_marks: null as number | null,
+				credit_hours: 3,
+			},
+			{
+				id: "sub-2",
+				name: "Databases",
+				obtained_marks: 75,
+				total_marks: 100 as number | null,
+				credit_hours: 3,
+			},
+		],
+	},
+];
+
 const state = {
 	cookiesCalls: 0,
 	getClaimsCalls: 0,
@@ -42,6 +67,19 @@ const state = {
 		data: { claims: Record<string, unknown> } | null;
 		error: Error | null;
 	},
+	userResult: {
+		data: {
+			user: {
+				id: "user-123",
+				email: "student@numl.edu.pk",
+				user_metadata: { name: "Ayesha" },
+			},
+		},
+		error: null,
+	} as {
+		data: { user: Record<string, unknown> | null };
+		error: Error | null;
+	},
 	updateUserResult: {
 		data: { user: { id: "user-123" } },
 		error: null,
@@ -53,30 +91,10 @@ const state = {
 		data: { user: { id: "user-123" }, session: {} },
 		error: null as { message: string } | null,
 	},
-	semestersRows: [
-		{
-			id: "sem-1",
-			name: "Fall 2025",
-			semester_number: 1,
-			year: 2025,
-			subjects: [
-				{
-					id: "sub-1",
-					name: "Algorithms",
-					obtained_marks: 85,
-					total_marks: 100,
-					credit_hours: 3,
-				},
-				{
-					id: "sub-2",
-					name: "Databases",
-					obtained_marks: 75,
-					total_marks: 100,
-					credit_hours: 3,
-				},
-			],
-		},
-	],
+	semestersQueryResult: {
+		data: defaultSemestersRows as unknown[] | null,
+		error: null as { message: string } | null,
+	},
 };
 
 mock.module("next/headers", {
@@ -134,14 +152,14 @@ function createQueryBuilder(clientKind: "ssr" | "service", table: string) {
 		state.dbCalls.push({ clientKind, table, action, payload, filters: [...filters] });
 
 		if (mode === "insert" || mode === "update" || mode === "delete") {
-			return { data: null, error: null };
+			return { data: { id: "row-1" }, error: null };
 		}
 
 		if (table === "semesters") {
 			if (singleMode) {
 				return { data: { id: "sem-1", semester_number: 1 }, error: null };
 			}
-			return { data: state.semestersRows, error: null };
+			return state.semestersQueryResult;
 		}
 
 		return { data: singleMode ? null : [], error: null };
@@ -149,10 +167,7 @@ function createQueryBuilder(clientKind: "ssr" | "service", table: string) {
 
 	const promise = Promise.resolve().then(() => execute());
 	const builder = Object.assign(promise, {
-		select: () => {
-			mode = "select";
-			return builder;
-		},
+		select: () => builder,
 		insert: (data: unknown) => {
 			mode = "insert";
 			payload = data;
@@ -177,6 +192,10 @@ function createQueryBuilder(clientKind: "ssr" | "service", table: string) {
 			singleMode = true;
 			return builder;
 		},
+		maybeSingle: () => {
+			singleMode = true;
+			return builder;
+		},
 	});
 
 	return builder;
@@ -192,16 +211,7 @@ mock.module("@supabase/ssr", {
 				},
 				getUser: async () => {
 					state.getUserCalls++;
-					return {
-						data: {
-							user: {
-								id: "user-123",
-								email: "student@numl.edu.pk",
-								user_metadata: { name: "Ayesha" },
-							},
-						},
-						error: null,
-					};
+					return state.userResult;
 				},
 				updateUser: async () => state.updateUserResult,
 				refreshSession: async () => state.refreshSessionResult,
@@ -228,6 +238,9 @@ const DashboardLayout = (await import("@/app/dashboard/layout")).default;
 const DashboardPage = (await import("@/app/dashboard/page")).default;
 const SemestersPage = (await import("@/app/dashboard/semesters/page")).default;
 const SettingsPage = (await import("@/app/dashboard/settings/page")).default;
+const sections = await import("@/components/dashboard/dashboard-sections");
+const { GraduationBanner } = await import("@/components/dashboard/graduation-banner");
+const { TopNav } = await import("@/components/top-nav");
 
 describe("Ticket 05: Cache Components and streaming dashboard shell", () => {
 	beforeEach(() => {
@@ -253,8 +266,19 @@ describe("Ticket 05: Cache Components and streaming dashboard shell", () => {
 			},
 			error: null,
 		};
+		state.userResult = {
+			data: {
+				user: {
+					id: "user-123",
+					email: "student@numl.edu.pk",
+					user_metadata: { name: "Ayesha" },
+				},
+			},
+			error: null,
+		};
 		state.updateUserResult = { data: { user: { id: "user-123" } }, error: null };
 		state.refreshSessionResult = { data: { user: { id: "user-123" }, session: {} }, error: null };
+		state.semestersQueryResult = { data: defaultSemestersRows, error: null };
 	});
 
 	it("enables cacheComponents and partialPrefetching in next.config.ts", () => {
@@ -263,36 +287,49 @@ describe("Ticket 05: Cache Components and streaming dashboard shell", () => {
 		assert.equal(config.partialPrefetching, true);
 	});
 
-	it("caches getSemesters and getDashboardStats behind primitive (userId, university) args without calling cookies inside the cached query", async () => {
+	it("verifies claims.sub unconditionally and caches queries behind primitive (userId, university) args", async () => {
+		// Even when university is passed explicitly, another userId must be rejected
+		await assert.rejects(() => queries.getSemesters("other-user", "gcuf_arts"), /Unauthorized/);
+		await assert.rejects(
+			() => queries.getDashboardStats("other-user", 3.5, "gcuf_arts"),
+			/Unauthorized/,
+		);
+		assert.equal(state.dbCalls.length, 0);
+
 		const semesters = await queries.getSemesters("user-123", "gcuf_arts");
 		assert.equal(semesters.length, 1);
 		assert.equal(semesters[0].total_credit_hours, 6);
+		// Null total_marks from Postgres normalizes to 100 instead of evaluating null <= 0 -> "F"
 		assert.equal(semesters[0].subjects[0].letter_grade, "A");
-
-		// Passing primitive university directly must not touch cookies() or getClaims()
-		assert.equal(state.cookiesCalls, 0);
-		assert.equal(state.getClaimsCalls, 0);
+		assert.equal(semesters[0].subjects[0].grade_point, 4);
 
 		const stats = await queries.getDashboardStats("user-123", 3.7, "gcuf_arts");
 		assert.equal(stats.semesterCount, 1);
 		assert.equal(stats.totalCreditHours, 6);
 		assert.equal(stats.targetGpa, 3.7);
-		assert.equal(state.cookiesCalls, 0);
 
 		// Verify per-user cacheTag and cacheLife are applied, and service client filters by user_id
 		assert.ok(state.cacheTagCalls.some((tags) => tags.includes("user-data:user-123")));
 		assert.ok(state.cacheLifeCalls.length >= 1);
+		assert.equal(
+			state.dbCalls.filter((call) => call.clientKind === "ssr").length,
+			0,
+			"Cached queries must not read via cookie-bound SSR client",
+		);
 		const serviceRead = state.dbCalls.find(
 			(call) => call.clientKind === "service" && call.table === "semesters",
 		);
-		assert.ok(serviceRead, "Expected cached query to read via non-cookie Supabase client");
-		assert.ok(
-			serviceRead.filters.some(([col, val]) => col === "user_id" && val === "user-123"),
-			"Expected cached query to filter explicitly by user_id",
-		);
+		assert.ok(serviceRead);
+		assert.ok(serviceRead.filters.some(([col, val]) => col === "user_id" && val === "user-123"));
 	});
 
-	it("marks cached query helpers with the 'use cache' directive and never passes tokens or cookies into cache keys", () => {
+	it("throws instead of caching empty arrays when cached semester read fails", async () => {
+		state.semestersQueryResult = { data: null, error: { message: "Connection timeout" } };
+
+		await assert.rejects(() => queries.getSemesters("user-123", "gcuf_arts"), /Connection timeout/);
+	});
+
+	it("marks cached query helpers with the 'use cache' directive and never passes cookies into cache functions", () => {
 		const queriesSource = fs.readFileSync(
 			path.join(process.cwd(), "lib/supabase/queries.ts"),
 			"utf8",
@@ -341,13 +378,11 @@ describe("Ticket 05: Cache Components and streaming dashboard shell", () => {
 			children?: React.ReactNode;
 		}>;
 
-		// Layout root must return synchronously without awaiting session or stats queries
 		assert.ok(React.isValidElement(result));
 		assert.equal(state.getClaimsCalls, 0);
 		assert.equal(state.cookiesCalls, 0);
 		assert.equal(state.dbCalls.length, 0);
 
-		// Verify layout wraps dynamic banner/nav in Suspense boundaries
 		const childrenArray = React.Children.toArray(result.props.children);
 		const suspenseCount = childrenArray.filter(
 			(node) => React.isValidElement(node) && node.type === React.Suspense,
@@ -358,21 +393,65 @@ describe("Ticket 05: Cache Components and streaming dashboard shell", () => {
 		);
 	});
 
-	it("renders Settings, Overview, and Semesters pages behind Suspense without blocking layout or fetching semesters for Settings", () => {
+	it("renders Settings, Overview, and Semesters pages behind Suspense and resolves inner sections cleanly", async () => {
 		const settingsEl = SettingsPage() as React.ReactElement;
 		const overviewEl = DashboardPage() as React.ReactElement;
 		const semestersEl = SemestersPage() as React.ReactElement;
 
-		assert.ok(React.isValidElement(settingsEl));
-		assert.ok(React.isValidElement(overviewEl));
-		assert.ok(React.isValidElement(semestersEl));
-
 		assert.equal(settingsEl.type, React.Suspense);
 		assert.equal(overviewEl.type, React.Suspense);
 		assert.equal(semestersEl.type, React.Suspense);
-
 		assert.equal(state.getClaimsCalls, 0);
 		assert.equal(state.getUserCalls, 0);
+
+		// SettingsContent uses getUser() and never fetches Semesters or Stats
+		await sections.SettingsContent();
+		assert.equal(state.getUserCalls, 1);
 		assert.equal(state.dbCalls.length, 0);
+
+		// DashboardTopNav enforces auth and onboarding and passes user metadata to TopNav
+		const topNavEl = (await sections.DashboardTopNav()) as React.ReactElement<{
+			userName?: string;
+			userEmail?: string;
+		}>;
+		assert.equal(topNavEl.type, TopNav);
+		assert.equal(topNavEl.props.userName, "Ayesha");
+
+		// DashboardGraduationBanner stays hidden before 8 semesters
+		assert.equal(await sections.DashboardGraduationBanner(), null);
+
+		// DashboardGraduationBanner renders GraduationBanner once >= 8 semesters and CGPA >= 2.0
+		state.semestersQueryResult = {
+			data: Array.from({ length: 8 }, (_, idx) => ({
+				id: `sem-${idx + 1}`,
+				name: `Sem ${idx + 1}`,
+				semester_number: idx + 1,
+				year: 2025,
+				subjects: [
+					{
+						id: `sub-${idx + 1}`,
+						name: "Course",
+						obtained_marks: 85,
+						total_marks: 100,
+						credit_hours: 3,
+					},
+				],
+			})),
+			error: null,
+		};
+		const bannerEl = (await sections.DashboardGraduationBanner()) as React.ReactElement<{
+			userName: string;
+			cgpa: number;
+		}>;
+		assert.equal(bannerEl.type, GraduationBanner);
+		assert.equal(bannerEl.props.userName, "Ayesha");
+		assert.equal(bannerEl.props.cgpa, 4);
+
+		// Unauthenticated / un-onboarded users redirect cleanly
+		state.claimsResult = { data: { claims: { sub: "user-123", user_metadata: {} } }, error: null };
+		await assert.rejects(() => sections.DashboardTopNav(), /REDIRECT:\/onboarding/);
+
+		state.claimsResult = { data: null, error: null };
+		await assert.rejects(() => sections.DashboardTopNav(), /REDIRECT:\/login/);
 	});
 });

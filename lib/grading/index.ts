@@ -3,11 +3,12 @@ import * as gcufEngine from "./gcuf";
 import * as gcwufEngine from "./gcwuf";
 import * as numlEngine from "./numl";
 
+export function isUniversitySlug(value: unknown): value is UniversitySlug {
+	return value === "gcwuf" || value === "numl" || value === "gcuf_arts" || value === "gcuf_eng";
+}
+
 export function resolveUniversitySlug(value: unknown): UniversitySlug {
-	if (value === "gcwuf" || value === "numl" || value === "gcuf_arts" || value === "gcuf_eng") {
-		return value;
-	}
-	return "numl";
+	return isUniversitySlug(value) ? value : "numl";
 }
 
 /**

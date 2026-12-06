@@ -45,7 +45,11 @@ export function DeleteSemesterDialog({
 		setError(null);
 
 		try {
-			await deleteSemester(semesterId);
+			const result = await deleteSemester(semesterId);
+			if (result?.error) {
+				setError(result.error);
+				return;
+			}
 			onOpenChange(false);
 		} catch (err: unknown) {
 			setError(err instanceof Error ? err.message : "Failed to delete semester");

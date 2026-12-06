@@ -27,12 +27,15 @@ function createCacheSupabaseClient() {
 	});
 }
 
-async function getUserUniversity(expectedUserId: string): Promise<UniversitySlug> {
+async function authorizeAndResolveUniversity(
+	expectedUserId: string,
+	university?: UniversitySlug,
+): Promise<UniversitySlug> {
 	const claims = await getClaims();
 	if (!claims?.sub || claims.sub !== expectedUserId) {
 		throw new Error("Unauthorized");
 	}
-	return resolveUniversitySlug(claims.user_metadata?.university);
+	return university ?? resolveUniversitySlug(claims.user_metadata?.university);
 }
 
 async function getCachedSemesters(userId: string, university: UniversitySlug): Promise<Semester[]> {
@@ -63,19 +66,26 @@ async function getCachedSemesters(userId: string, university: UniversitySlug): P
 
 	if (error || !semesters) {
 		console.error("Error fetching semesters:", error);
-		return [];
+		throw new Error(error?.message || "Failed to fetch semesters");
 	}
+
+	type RawSubjectRow = Omit<SubjectInput, "total_marks"> & {
+		total_marks: number | null | undefined;
+	};
 
 	type RawSemester = {
 		id: string;
 		name: string;
 		semester_number: number;
 		year: number;
-		subjects: SubjectInput[] | null;
+		subjects: RawSubjectRow[] | null;
 	};
 
 	return (semesters as RawSemester[]).map((semester): Semester => {
-		const rawSubjects = (semester.subjects || []) as SubjectInput[];
+		const rawSubjects: SubjectInput[] = (semester.subjects || []).map((subject) => ({
+			...subject,
+			total_marks: subject.total_marks ?? undefined,
+		}));
 
 		const subjectsWithGrades: Subject[] = rawSubjects.map((subject): Subject => ({
 			...subject,
@@ -137,7 +147,7 @@ export async function getSemesters(
 	userId: string,
 	university?: UniversitySlug,
 ): Promise<Semester[]> {
-	const resolvedUniversity = university ?? (await getUserUniversity(userId));
+	const resolvedUniversity = await authorizeAndResolveUniversity(userId, university);
 	return getCachedSemesters(userId, resolvedUniversity);
 }
 
@@ -146,6 +156,6 @@ export async function getDashboardStats(
 	targetGpa = 3.5,
 	university?: UniversitySlug,
 ): Promise<DashboardStats> {
-	const resolvedUniversity = university ?? (await getUserUniversity(userId));
+	const resolvedUniversity = await authorizeAndResolveUniversity(userId, university);
 	return getCachedDashboardStats(userId, resolvedUniversity, targetGpa);
 }
