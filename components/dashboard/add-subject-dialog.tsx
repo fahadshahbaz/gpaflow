@@ -24,6 +24,8 @@ interface AddSubjectDialogProps {
 	semesterName: string;
 	university: UniversitySlug;
 	trigger?: React.ReactNode;
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
 	onCreateSubject?: (semesterId: string, data: SubjectInput) => void;
 }
 
@@ -32,15 +34,27 @@ export function AddSubjectDialog({
 	semesterName,
 	university,
 	trigger,
+	open: controlledOpen,
+	onOpenChange,
 	onCreateSubject,
 }: AddSubjectDialogProps) {
-	const [open, setOpen] = useState(false);
+	const isControlled = controlledOpen !== undefined;
+	const [internalOpen, setInternalOpen] = useState(false);
+	const open = isControlled ? controlledOpen : internalOpen;
 	const [name, setName] = useState("");
 	const [marks, setMarks] = useState("");
 	const [totalMarks, setTotalMarks] = useState("100");
 	const [creditHours, setCreditHours] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+
+	function handleOpenChange(isOpen: boolean) {
+		if (!isControlled) {
+			setInternalOpen(isOpen);
+		}
+		if (!isOpen) resetForm();
+		onOpenChange?.(isOpen);
+	}
 
 	const engine = getUniversityGradingEngine(university);
 	const showTotalMarks = ["gcwuf", "gcuf_arts", "gcuf_eng"].includes(university);
@@ -124,8 +138,7 @@ export function AddSubjectDialog({
 				total_marks: showTotalMarks ? totalMarksNum : undefined,
 				credit_hours: creditHoursNum,
 			};
-			setOpen(false);
-			resetForm();
+			handleOpenChange(false);
 			onCreateSubject(semesterId, payload);
 			return;
 		}
@@ -144,8 +157,7 @@ export function AddSubjectDialog({
 				setError(result.error);
 				return;
 			}
-			setOpen(false);
-			resetForm();
+			handleOpenChange(false);
 		} catch (err: unknown) {
 			setError(err instanceof Error ? err.message : "Failed to add subject");
 		} finally {
@@ -154,25 +166,21 @@ export function AddSubjectDialog({
 	}
 
 	return (
-		<Dialog
-			open={open}
-			onOpenChange={(isOpen) => {
-				setOpen(isOpen);
-				if (!isOpen) resetForm();
-			}}
-		>
-			<DialogTrigger asChild>
-				{trigger || (
-					<Button
-						variant="ghost"
-						size="sm"
-						className="text-primary hover:text-primary-700 hover:bg-primary-50 h-8"
-					>
-						<Plus className="mr-1 h-4 w-4" />
-						Add subject
-					</Button>
-				)}
-			</DialogTrigger>
+		<Dialog open={open} onOpenChange={handleOpenChange}>
+			{!isControlled && (
+				<DialogTrigger asChild>
+					{trigger || (
+						<Button
+							variant="ghost"
+							size="sm"
+							className="text-primary hover:text-primary-700 hover:bg-primary-50 h-8"
+						>
+							<Plus className="mr-1 h-4 w-4" />
+							Add subject
+						</Button>
+					)}
+				</DialogTrigger>
+			)}
 			<DialogContent className="rounded-2xl border-gray-200 bg-white shadow-xl sm:max-w-120">
 				<DialogHeader className="space-y-1">
 					<DialogTitle className="text-lg font-semibold text-gray-900">Add Subject</DialogTitle>
@@ -279,7 +287,7 @@ export function AddSubjectDialog({
 						<Button
 							type="button"
 							variant="skeuoWhite"
-							onClick={() => setOpen(false)}
+							onClick={() => handleOpenChange(false)}
 							disabled={loading}
 							className="h-10 cursor-pointer rounded-xl px-4 text-xs font-bold"
 						>

@@ -9,6 +9,7 @@ import {
 	Plus,
 	Trash2,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,11 +21,27 @@ import {
 import type { OptimisticSubjectPayload } from "@/lib/optimistic/dashboard";
 import type { SubjectInput } from "@/lib/supabase/mutations";
 import type { Semester, Subject, UniversitySlug } from "@/types/grading";
-import { AddSubjectDialog } from "./add-subject-dialog";
-import { DeleteSemesterDialog } from "./delete-semester-dialog";
-import { DeleteSubjectDialog } from "./delete-subject-dialog";
-import { EditSemesterDialog } from "./edit-semester-dialog";
-import { EditSubjectDialog } from "./edit-subject-dialog";
+
+const AddSubjectDialog = dynamic(
+	() => import("./add-subject-dialog").then((mod) => mod.AddSubjectDialog),
+	{ ssr: false },
+);
+const EditSemesterDialog = dynamic(
+	() => import("./edit-semester-dialog").then((mod) => mod.EditSemesterDialog),
+	{ ssr: false },
+);
+const DeleteSemesterDialog = dynamic(
+	() => import("./delete-semester-dialog").then((mod) => mod.DeleteSemesterDialog),
+	{ ssr: false },
+);
+const EditSubjectDialog = dynamic(
+	() => import("./edit-subject-dialog").then((mod) => mod.EditSubjectDialog),
+	{ ssr: false },
+);
+const DeleteSubjectDialog = dynamic(
+	() => import("./delete-subject-dialog").then((mod) => mod.DeleteSubjectDialog),
+	{ ssr: false },
+);
 
 interface SemesterListProps {
 	semesters: Semester[];
@@ -45,6 +62,10 @@ export function SemesterList({
 	onUpdateSubject,
 	onDeleteSubject,
 }: SemesterListProps) {
+	const [addingSubjectSemester, setAddingSubjectSemester] = useState<{
+		id: string;
+		name: string;
+	} | null>(null);
 	const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
 	const [deletingSemester, setDeletingSemester] = useState<Semester | null>(null);
 	const [editingSubject, setEditingSubject] = useState<{
@@ -93,6 +114,7 @@ export function SemesterList({
 								onClick={() => toggleExpanded(semester.semester_number)}
 								onKeyDown={(e) => {
 									if (e.key === "Enter" || e.key === " ") {
+										if (e.key === " ") e.preventDefault();
 										toggleExpanded(semester.semester_number);
 									}
 								}}
@@ -185,22 +207,17 @@ export function SemesterList({
 												No subjects added to this semester yet
 											</p>
 											{!isSemesterPending && (
-												<AddSubjectDialog
-													semesterId={semester.id}
-													semesterName={semester.name}
-													university={university}
-													onCreateSubject={onCreateSubject}
-													trigger={
-														<Button
-															variant="ghost"
-															size="sm"
-															className="text-primary hover:text-primary-700 hover:bg-primary-50 h-8 text-xs font-bold"
-														>
-															Add subject
-															<ChevronRight className="ml-1 h-3.5 w-3.5" />
-														</Button>
+												<Button
+													variant="ghost"
+													size="sm"
+													onClick={() =>
+														setAddingSubjectSemester({ id: semester.id, name: semester.name })
 													}
-												/>
+													className="text-primary hover:text-primary-700 hover:bg-primary-50 h-8 text-xs font-bold"
+												>
+													Add subject
+													<ChevronRight className="ml-1 h-3.5 w-3.5" />
+												</Button>
 											)}
 										</div>
 									) : (
@@ -280,21 +297,16 @@ export function SemesterList({
 											})}
 
 											{!isSemesterPending && (
-												<AddSubjectDialog
-													semesterId={semester.id}
-													semesterName={semester.name}
-													university={university}
-													onCreateSubject={onCreateSubject}
-													trigger={
-														<button
-															type="button"
-															className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl border border-dashed border-slate-200 py-2.5 text-xs font-bold text-slate-500 transition-colors duration-200 ease-out hover:border-blue-400/50 hover:bg-blue-50/20 hover:text-blue-600"
-														>
-															<Plus className="h-3.5 w-3.5" />
-															Add Subject
-														</button>
+												<button
+													type="button"
+													onClick={() =>
+														setAddingSubjectSemester({ id: semester.id, name: semester.name })
 													}
-												/>
+													className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl border border-dashed border-slate-200 py-2.5 text-xs font-bold text-slate-500 transition-colors duration-200 ease-out hover:border-blue-400/50 hover:bg-blue-50/20 hover:text-blue-600"
+												>
+													<Plus className="h-3.5 w-3.5" />
+													Add Subject
+												</button>
 											)}
 										</div>
 									)}
@@ -328,6 +340,17 @@ export function SemesterList({
 			) : null}
 
 			{/* Subject Dialogs */}
+			{addingSubjectSemester ? (
+				<AddSubjectDialog
+					semesterId={addingSubjectSemester.id}
+					semesterName={addingSubjectSemester.name}
+					university={university}
+					open={!!addingSubjectSemester}
+					onOpenChange={(open) => !open && setAddingSubjectSemester(null)}
+					onCreateSubject={onCreateSubject}
+				/>
+			) : null}
+
 			{editingSubject ? (
 				<EditSubjectDialog
 					subject={editingSubject.subject}

@@ -1,7 +1,9 @@
 "use client";
 
-import { AlertCircle, X } from "lucide-react";
+import { AlertCircle, Plus, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useOptimistic, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
 import {
 	applySemesterOptimisticAction,
 	type OptimisticSubjectPayload,
@@ -19,8 +21,14 @@ import {
 	updateSubject,
 } from "@/lib/supabase/mutations";
 import type { Semester, UniversitySlug } from "@/types/grading";
-import { AddSemesterDialog } from "./add-semester-dialog";
 import { SemesterList } from "./semester-list";
+
+const MAX_SEMESTERS = 8;
+
+const AddSemesterDialog = dynamic(
+	() => import("./add-semester-dialog").then((mod) => mod.AddSemesterDialog),
+	{ ssr: false },
+);
 
 interface SemestersWorkspaceProps {
 	semesters: Semester[];
@@ -34,6 +42,9 @@ export function SemestersWorkspace({ semesters, university }: SemestersWorkspace
 	);
 	const [, startTransition] = useTransition();
 	const [error, setError] = useState<string | null>(null);
+	const [hasOpenedAddSemester, setHasOpenedAddSemester] = useState(false);
+	const [addSemesterOpen, setAddSemesterOpen] = useState(false);
+	const isMaxSemestersReached = optimisticSemesters.length >= MAX_SEMESTERS;
 
 	function dispatchOptimisticMutation(
 		action: SemesterOptimisticAction,
@@ -137,11 +148,38 @@ export function SemestersWorkspace({ semesters, university }: SemestersWorkspace
 					</h1>
 					<p className="mt-1 text-gray-500">Manage your academic records and subjects</p>
 				</div>
+				{isMaxSemestersReached ? (
+					<Button
+						disabled
+						className="flex h-9 items-center justify-center rounded-xl border border-slate-200/60 bg-slate-100 px-4 text-xs font-extrabold text-slate-400 opacity-50"
+						title="Maximum of 8 semesters reached"
+					>
+						<Plus className="mr-1.5 h-4 w-4" />
+						New Semester
+					</Button>
+				) : (
+					<Button
+						variant="skeuoPrimary"
+						onClick={() => {
+							setHasOpenedAddSemester(true);
+							setAddSemesterOpen(true);
+						}}
+						className="flex h-9 cursor-pointer items-center justify-center rounded-xl px-4 text-xs font-extrabold"
+					>
+						<Plus className="mr-1.5 h-4 w-4" />
+						New Semester
+					</Button>
+				)}
+			</div>
+
+			{hasOpenedAddSemester ? (
 				<AddSemesterDialog
 					semesterCount={optimisticSemesters.length}
+					open={addSemesterOpen}
+					onOpenChange={setAddSemesterOpen}
 					onCreateSemester={handleCreateSemester}
 				/>
-			</div>
+			) : null}
 
 			{error && (
 				<div

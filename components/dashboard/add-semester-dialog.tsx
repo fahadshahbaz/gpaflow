@@ -21,16 +21,33 @@ const MAX_SEMESTERS = 8;
 
 export function AddSemesterDialog({
 	semesterCount = 0,
+	open: controlledOpen,
+	onOpenChange,
 	onCreateSemester,
 }: {
 	semesterCount?: number;
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
 	onCreateSemester?: (name: string) => void;
 }) {
 	const isMaxReached = semesterCount >= MAX_SEMESTERS;
-	const [open, setOpen] = useState(false);
+	const isControlled = controlledOpen !== undefined;
+	const [internalOpen, setInternalOpen] = useState(false);
+	const open = isControlled ? controlledOpen : internalOpen;
 	const [name, setName] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+
+	function handleOpenChange(nextOpen: boolean) {
+		if (!isControlled) {
+			setInternalOpen(nextOpen);
+		}
+		if (!nextOpen) {
+			setName("");
+			setError(null);
+		}
+		onOpenChange?.(nextOpen);
+	}
 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
@@ -38,9 +55,7 @@ export function AddSemesterDialog({
 
 		if (onCreateSemester) {
 			const trimmedName = name.trim();
-			setOpen(false);
-			setName("");
-			setError(null);
+			handleOpenChange(false);
 			onCreateSemester(trimmedName);
 			return;
 		}
@@ -54,8 +69,7 @@ export function AddSemesterDialog({
 				setError(result.error);
 				return;
 			}
-			setOpen(false);
-			setName("");
+			handleOpenChange(false);
 		} catch (err: unknown) {
 			setError(err instanceof Error ? err.message : "Failed to create semester");
 		} finally {
@@ -63,7 +77,7 @@ export function AddSemesterDialog({
 		}
 	}
 
-	if (isMaxReached) {
+	if (isMaxReached && !isControlled) {
 		return (
 			<Button
 				disabled
@@ -77,16 +91,18 @@ export function AddSemesterDialog({
 	}
 
 	return (
-		<Dialog open={open} onOpenChange={setOpen}>
-			<DialogTrigger asChild>
-				<Button
-					variant="skeuoPrimary"
-					className="flex h-9 cursor-pointer items-center justify-center rounded-xl px-4 text-xs font-extrabold"
-				>
-					<Plus className="mr-1.5 h-4 w-4" />
-					New Semester
-				</Button>
-			</DialogTrigger>
+		<Dialog open={open} onOpenChange={handleOpenChange}>
+			{!isControlled && (
+				<DialogTrigger asChild>
+					<Button
+						variant="skeuoPrimary"
+						className="flex h-9 cursor-pointer items-center justify-center rounded-xl px-4 text-xs font-extrabold"
+					>
+						<Plus className="mr-1.5 h-4 w-4" />
+						New Semester
+					</Button>
+				</DialogTrigger>
+			)}
 			<DialogContent className="rounded-2xl border-gray-200 bg-white shadow-xl sm:max-w-105">
 				<DialogHeader>
 					<DialogTitle className="text-lg font-semibold text-gray-900">Create Semester</DialogTitle>
@@ -116,7 +132,7 @@ export function AddSemesterDialog({
 						<Button
 							type="button"
 							variant="skeuoWhite"
-							onClick={() => setOpen(false)}
+							onClick={() => handleOpenChange(false)}
 							disabled={loading}
 							className="h-10 cursor-pointer rounded-xl px-4 text-xs font-bold"
 						>
