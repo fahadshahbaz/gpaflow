@@ -5,11 +5,16 @@ import { getUniversityGradingEngine } from "@/lib/grading";
 import { createClient } from "@/lib/supabase/server";
 import { subjectSchema } from "@/lib/validations/subject";
 import type { UniversitySlug } from "@/types/grading";
-import { getUser } from "./auth";
+import { getClaims } from "./auth";
+
+async function requireAuthClaims() {
+	const claims = await getClaims();
+	if (!claims?.sub) throw new Error("Unauthorized");
+	return claims;
+}
 
 export async function createSemester(name: string) {
-	const user = await getUser();
-	if (!user) throw new Error("Unauthorized");
+	const claims = await requireAuthClaims();
 
 	const supabase = await createClient();
 
@@ -17,7 +22,7 @@ export async function createSemester(name: string) {
 	const { data: lastSemester } = await supabase
 		.from("semesters")
 		.select("semester_number")
-		.eq("user_id", user.id)
+		.eq("user_id", claims.sub)
 		.order("semester_number", { ascending: false })
 		.limit(1)
 		.single();
@@ -25,7 +30,7 @@ export async function createSemester(name: string) {
 	const nextNumber = (lastSemester?.semester_number ?? 0) + 1;
 
 	const { error } = await supabase.from("semesters").insert({
-		user_id: user.id,
+		user_id: claims.sub,
 		name,
 		semester_number: nextNumber,
 		year: new Date().getFullYear(),
@@ -37,12 +42,15 @@ export async function createSemester(name: string) {
 }
 
 export async function deleteSemester(id: string) {
-	const user = await getUser();
-	if (!user) throw new Error("Unauthorized");
+	const claims = await requireAuthClaims();
 
 	const supabase = await createClient();
 
-	const { error } = await supabase.from("semesters").delete().eq("id", id).eq("user_id", user.id);
+	const { error } = await supabase
+		.from("semesters")
+		.delete()
+		.eq("id", id)
+		.eq("user_id", claims.sub);
 
 	if (error) throw error;
 
@@ -50,8 +58,7 @@ export async function deleteSemester(id: string) {
 }
 
 export async function updateSemester(id: string, name: string) {
-	const user = await getUser();
-	if (!user) throw new Error("Unauthorized");
+	const claims = await requireAuthClaims();
 
 	const supabase = await createClient();
 
@@ -59,7 +66,7 @@ export async function updateSemester(id: string, name: string) {
 		.from("semesters")
 		.update({ name })
 		.eq("id", id)
-		.eq("user_id", user.id);
+		.eq("user_id", claims.sub);
 
 	if (error) throw error;
 
@@ -74,8 +81,7 @@ export type SubjectInput = {
 };
 
 export async function createSubject(semesterId: string, data: SubjectInput) {
-	const user = await getUser();
-	if (!user) throw new Error("Unauthorized");
+	const claims = await requireAuthClaims();
 
 	// Validate input
 	const result = subjectSchema.safeParse(data);
@@ -90,14 +96,14 @@ export async function createSubject(semesterId: string, data: SubjectInput) {
 		.from("semesters")
 		.select("id")
 		.eq("id", semesterId)
-		.eq("user_id", user.id)
+		.eq("user_id", claims.sub)
 		.single();
 
 	if (semesterError || !semester) {
 		throw new Error("Semester not found");
 	}
 
-	const university = (user.user_metadata?.university as UniversitySlug) || "numl";
+	const university = (claims.user_metadata?.university as UniversitySlug) || "numl";
 	const engine = getUniversityGradingEngine(university);
 
 	const { error } = await supabase.from("subjects").insert({
@@ -133,8 +139,7 @@ export async function updateSubject(
 	semesterId: string,
 	data: Partial<SubjectInput>,
 ) {
-	const user = await getUser();
-	if (!user) throw new Error("Unauthorized");
+	const claims = await requireAuthClaims();
 
 	const supabase = await createClient();
 
@@ -143,7 +148,7 @@ export async function updateSubject(
 		.from("semesters")
 		.select("id")
 		.eq("id", semesterId)
-		.eq("user_id", user.id)
+		.eq("user_id", claims.sub)
 		.single();
 
 	if (semesterError || !semester) {
@@ -190,7 +195,7 @@ export async function updateSubject(
 				? data.total_marks
 				: (existingSubject.total_marks ?? undefined);
 
-		const university = (user.user_metadata?.university as UniversitySlug) || "numl";
+		const university = (claims.user_metadata?.university as UniversitySlug) || "numl";
 		const engine = getUniversityGradingEngine(university);
 
 		updateData.grade_point = engine.calculateGradePoint(
@@ -215,8 +220,7 @@ export async function updateSubject(
 }
 
 export async function deleteSubject(subjectId: string, semesterId: string) {
-	const user = await getUser();
-	if (!user) throw new Error("Unauthorized");
+	const claims = await requireAuthClaims();
 
 	const supabase = await createClient();
 
@@ -225,7 +229,7 @@ export async function deleteSubject(subjectId: string, semesterId: string) {
 		.from("semesters")
 		.select("id")
 		.eq("id", semesterId)
-		.eq("user_id", user.id)
+		.eq("user_id", claims.sub)
 		.single();
 
 	if (semesterError || !semester) {

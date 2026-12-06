@@ -2,7 +2,7 @@
 
 import { cache } from "react";
 import { getUniversityGradingEngine } from "@/lib/grading";
-import { getUser } from "@/lib/supabase/auth";
+import { getClaims } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import type {
 	DashboardStats,
@@ -13,8 +13,8 @@ import type {
 } from "@/types/grading";
 
 async function getUserUniversity(): Promise<UniversitySlug> {
-	const user = await getUser();
-	const university = user?.user_metadata?.university;
+	const claims = await getClaims();
+	const university = claims?.user_metadata?.university;
 
 	if (
 		university === "gcwuf" ||

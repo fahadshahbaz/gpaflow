@@ -25,7 +25,13 @@ Thanks for your interest in contributing to GPAFlow! Whether it's a bug fix, new
 
    Fill in your Supabase credentials in `.env.local`.
 
-4. **Start the dev server:**
+4. **Enable Asymmetric JWT Signing Keys in Supabase:**
+
+   In your Supabase dashboard, go to **Project Settings → Auth → JWT Signing Keys** and enable an asymmetric signing key (such as **ECC (P-256 / ES256)** or **RSA (RS256)**).
+
+   `proxy.ts`, Server Components, and standard queries/mutations verify sessions via `supabase.auth.getClaims()`, which validates asymmetric tokens locally using cached JWKS instead of hitting the remote Auth API. Projects still using a legacy symmetric HS256 JWT secret fall back to a remote `getUser()` call on every `getClaims()` invocation.
+
+5. **Start the dev server:**
    ```bash
    pnpm dev
    ```

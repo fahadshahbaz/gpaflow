@@ -1,7 +1,32 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
+const PROTECTED_PATHS = ["/dashboard"];
+const AUTH_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password"];
+
+function hasSupabaseSessionCookie(request: NextRequest): boolean {
+	return request.cookies
+		.getAll()
+		.some(
+			(cookie) =>
+				cookie.name.startsWith("sb-") &&
+				cookie.name.includes("-auth-token") &&
+				cookie.value.length > 0,
+		);
+}
+
 export async function proxy(request: NextRequest) {
+	const { pathname } = request.nextUrl;
+	const isProtectedPath = PROTECTED_PATHS.some((path) => pathname.startsWith(path));
+	const isAuthPath = AUTH_PATHS.some((path) => pathname.startsWith(path));
+
+	if (!hasSupabaseSessionCookie(request)) {
+		if (isProtectedPath) {
+			return NextResponse.redirect(new URL("/login", request.url));
+		}
+		return NextResponse.next({ request });
+	}
+
 	let response = NextResponse.next({ request });
 
 	const supabase = createServerClient(
@@ -25,28 +50,18 @@ export async function proxy(request: NextRequest) {
 		},
 	);
 
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
+	const { data, error } = await supabase.auth.getClaims();
+	const isAuthenticated = !error && Boolean(data?.claims?.sub);
 
-	// Protected routes - redirect to login if not authenticated
-	const protectedPaths = ["/dashboard"];
-	const isProtectedPath = protectedPaths.some((path) => request.nextUrl.pathname.startsWith(path));
-
-	if (isProtectedPath && !user) {
-		return NextResponse.redirect(new URL("/login", request.url));
+	if (isProtectedPath && !isAuthenticated) {
+		const redirectResponse = NextResponse.redirect(new URL("/login", request.url));
+		for (const cookie of response.cookies.getAll()) {
+			redirectResponse.cookies.set(cookie);
+		}
+		return redirectResponse;
 	}
 
-	// Redirect authenticated users from home to dashboard
-	if (request.nextUrl.pathname === "/" && user) {
-		return NextResponse.redirect(new URL("/dashboard", request.url));
-	}
-
-	// Auth routes - redirect to dashboard if already authenticated
-	const authPaths = ["/login", "/signup", "/forgot-password", "/reset-password"];
-	const isAuthPath = authPaths.some((path) => request.nextUrl.pathname.startsWith(path));
-
-	if (isAuthPath && user) {
+	if ((pathname === "/" || isAuthPath) && isAuthenticated) {
 		return NextResponse.redirect(new URL("/dashboard", request.url));
 	}
 
@@ -61,7 +76,9 @@ export const config = {
 		 * - _next/image (image optimization files)
 		 * - favicon.ico (favicon file)
 		 * - api routes (handled separately)
+		 * - supported-universities (public informational route)
+		 * - static image assets (svg, png, jpg, jpeg, gif, webp, ico)
 		 */
-		"/((?!_next/static|_next/image|favicon.ico|api/).*)",
+		"/((?!_next/static|_next/image|favicon\\.ico|api/|supported-universities(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
 	],
 };

@@ -110,6 +110,15 @@ export async function signInWithGoogle() {
 	}
 }
 
+export const getClaims = cache(async () => {
+	const supabase = await createClient();
+	const { data, error } = await supabase.auth.getClaims();
+	if (error || !data?.claims) {
+		return null;
+	}
+	return data.claims;
+});
+
 export const getUser = cache(async () => {
 	const supabase = await createClient();
 	const {
@@ -117,6 +126,19 @@ export const getUser = cache(async () => {
 	} = await supabase.auth.getUser();
 	return user;
 });
+
+async function updateMetadataAndRefresh(
+	supabase: Awaited<ReturnType<typeof createClient>>,
+	data: Record<string, unknown>,
+): Promise<string | null> {
+	const { error } = await supabase.auth.updateUser({ data });
+	if (error) {
+		return error.message;
+	}
+
+	const { error: refreshError } = await supabase.auth.refreshSession();
+	return refreshError?.message ?? null;
+}
 
 export async function forgotPassword(
 	_prevState: AuthState,
@@ -158,6 +180,15 @@ export async function resetPassword(_prevState: AuthState, formData: FormData): 
 	}
 
 	const supabase = await createClient();
+	const {
+		data: { user },
+		error: userError,
+	} = await supabase.auth.getUser();
+
+	if (userError || !user) {
+		return { error: "Session expired or invalid. Please request a new reset link." };
+	}
+
 	const { error } = await supabase.auth.updateUser({ password });
 
 	if (error) {
@@ -182,12 +213,19 @@ export async function updateUserName(
 	}
 
 	const supabase = await createClient();
-	const { error } = await supabase.auth.updateUser({
-		data: { name: name.trim() },
-	});
+	const {
+		data: { user },
+		error: userError,
+	} = await supabase.auth.getUser();
 
-	if (error) {
-		return { error: error.message };
+	if (userError || !user) {
+		return { error: "Unauthorized" };
+	}
+
+	const errorMessage = await updateMetadataAndRefresh(supabase, { name: name.trim() });
+
+	if (errorMessage) {
+		return { error: errorMessage };
 	}
 
 	return { success: "Name updated successfully" };
@@ -199,12 +237,10 @@ export async function updateTargetGpa(targetGpa: number): Promise<AuthState> {
 	}
 
 	const supabase = await createClient();
-	const { error } = await supabase.auth.updateUser({
-		data: { target_gpa: targetGpa },
-	});
+	const errorMessage = await updateMetadataAndRefresh(supabase, { target_gpa: targetGpa });
 
-	if (error) {
-		return { error: error.message };
+	if (errorMessage) {
+		return { error: errorMessage };
 	}
 
 	return { success: "Target GPA updated" };
@@ -214,18 +250,16 @@ export async function updateUniversity(
 	university: import("@/types/grading").UniversitySlug,
 ): Promise<AuthState> {
 	const supabase = await createClient();
-	const { error } = await supabase.auth.updateUser({
-		data: { university },
-	});
+	const errorMessage = await updateMetadataAndRefresh(supabase, { university });
 
-	if (error) {
-		return { error: error.message };
+	if (errorMessage) {
+		return { error: errorMessage };
 	}
 
 	return { success: "University updated" };
 }
 
 export async function hasCompletedOnboarding(): Promise<boolean> {
-	const user = await getUser();
-	return !!user?.user_metadata?.university;
+	const claims = await getClaims();
+	return !!claims?.user_metadata?.university;
 }

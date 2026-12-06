@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
 
 	if (code) {
 		const supabase = await createClient();
-		const { error } = await supabase.auth.exchangeCodeForSession(code);
+		const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
 		if (!error) {
 			if (type === "recovery") {
@@ -16,10 +16,7 @@ export async function GET(request: NextRequest) {
 			}
 
 			// For OAuth sign-in (Google), check if user needs onboarding
-			const {
-				data: { user },
-			} = await supabase.auth.getUser();
-			if (user?.user_metadata?.university) {
+			if (data.user?.user_metadata?.university) {
 				return NextResponse.redirect(`${origin}/dashboard`);
 			}
 

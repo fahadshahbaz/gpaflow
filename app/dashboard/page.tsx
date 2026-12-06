@@ -4,24 +4,25 @@ import { GPATrendChart } from "@/components/dashboard/gpa-trend-chart";
 import { GradeProgress } from "@/components/dashboard/grade-progress";
 import { InsightCard } from "@/components/dashboard/insight-card";
 import { StatsCards } from "@/components/dashboard/stats-cards";
-import { getUser } from "@/lib/supabase/auth";
+import { getClaims } from "@/lib/supabase/auth";
 import { getDashboardStats, getSemesters } from "@/lib/supabase/queries";
 
 export default async function DashboardPage() {
-	const user = await getUser();
+	const claims = await getClaims();
 
-	if (!user) {
+	if (!claims?.sub) {
 		redirect("/login");
 	}
 
-	const userTargetGpa = user.user_metadata?.target_gpa ?? 3.5;
+	const userTargetGpa =
+		typeof claims.user_metadata?.target_gpa === "number" ? claims.user_metadata.target_gpa : 3.5;
 
 	const [stats, semesters] = await Promise.all([
-		getDashboardStats(user.id, userTargetGpa),
-		getSemesters(user.id),
+		getDashboardStats(claims.sub, userTargetGpa),
+		getSemesters(claims.sub),
 	]);
 
-	const userName = user?.user_metadata?.name || user?.email?.split("@")[0] || "User";
+	const userName = claims.user_metadata?.name || claims.email?.split("@")[0] || "User";
 
 	return (
 		<div className="mx-auto max-w-400 px-6 py-6">

@@ -1,19 +1,19 @@
 import { redirect } from "next/navigation";
 import { AddSemesterDialog } from "@/components/dashboard/add-semester-dialog";
 import { SemesterList } from "@/components/dashboard/semester-list";
-import { getUser } from "@/lib/supabase/auth";
+import { getClaims } from "@/lib/supabase/auth";
 import { getSemesters } from "@/lib/supabase/queries";
 import type { UniversitySlug } from "@/types/grading";
 
 export default async function SemestersPage() {
-	const user = await getUser();
+	const claims = await getClaims();
 
-	if (!user) {
+	if (!claims?.sub) {
 		redirect("/login");
 	}
 
-	const semesters = await getSemesters(user.id);
-	const university = (user.user_metadata?.university as UniversitySlug) || "numl";
+	const semesters = await getSemesters(claims.sub);
+	const university = (claims.user_metadata?.university as UniversitySlug) || "numl";
 
 	return (
 		<div className="mx-auto max-w-400 px-4 py-8 sm:px-6">
