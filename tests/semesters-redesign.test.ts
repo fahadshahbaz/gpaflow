@@ -149,4 +149,21 @@ describe("Semesters clean minimal layout", () => {
 		const navHtml = renderToStaticMarkup(createElement(TopNav, { userName: "Test User" }));
 		assert.match(navHtml, /t-acc-panel w-full md:hidden/);
 	});
+
+	it("keeps Semesters dialogs aligned with 10px-14px radii instead of pill corners", async () => {
+		const { readFileSync } = await import("node:fs");
+		for (const file of [
+			"components/ui/dialog.tsx",
+			"components/ui/alert-dialog.tsx",
+			"components/dashboard/add-semester-dialog.tsx",
+			"components/dashboard/edit-semester-dialog.tsx",
+			"components/dashboard/delete-semester-dialog.tsx",
+			"components/dashboard/add-subject-dialog.tsx",
+			"components/dashboard/edit-subject-dialog.tsx",
+			"components/dashboard/delete-subject-dialog.tsx",
+		]) {
+			const src = readFileSync(file, "utf8");
+			assert.doesNotMatch(src, /rounded-(?:xl|2xl)/, `Unexpected pill radius in ${file}`);
+		}
+	});
 });
