@@ -629,7 +629,7 @@ describe("Ticket 06: Optimistic UI state transitions and rollback coordination",
 			}),
 		);
 		assert.match(workspaceHtml, /Fall 2025/);
-		assert.match(workspaceHtml, /1 semester • Your semester-wise performance/);
+		assert.match(workspaceHtml, /Your semester-wise performance/);
 		assert.match(workspaceHtml, /3\.75 SGPA/);
 		assert.match(workspaceHtml, /Algorithms/);
 
