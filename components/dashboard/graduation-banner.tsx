@@ -2,30 +2,16 @@
 
 import { X } from "lucide-react";
 import { useSyncExternalStore } from "react";
-
-const BANNER_DISMISSED_KEY = "graduation-banner-dismissed";
-const BANNER_CHANGE_EVENT = "graduation-banner-change";
+import {
+	getClientBannerDismissed,
+	setClientBannerDismissed,
+	subscribeToBannerPreference,
+} from "@/components/dashboard/settings/shared";
 
 interface GraduationBannerProps {
 	userName: string;
 	cgpa: number;
 	initialDismissed?: boolean;
-}
-
-function subscribeToBannerDismissal(callback: () => void) {
-	window.addEventListener("storage", callback);
-	window.addEventListener(BANNER_CHANGE_EVENT, callback);
-	return () => {
-		window.removeEventListener("storage", callback);
-		window.removeEventListener(BANNER_CHANGE_EVENT, callback);
-	};
-}
-
-function getClientBannerDismissed() {
-	const hasDismissCookie = document.cookie
-		.split("; ")
-		.some((entry) => entry === `${BANNER_DISMISSED_KEY}=true`);
-	return hasDismissCookie || localStorage.getItem(BANNER_DISMISSED_KEY) === "true";
 }
 
 export function GraduationBanner({
@@ -34,15 +20,13 @@ export function GraduationBanner({
 	initialDismissed = false,
 }: GraduationBannerProps) {
 	const dismissed = useSyncExternalStore(
-		subscribeToBannerDismissal,
+		subscribeToBannerPreference,
 		getClientBannerDismissed,
 		() => initialDismissed,
 	);
 
 	const handleDismiss = () => {
-		document.cookie = `${BANNER_DISMISSED_KEY}=true; path=/; max-age=31536000; SameSite=Lax`;
-		localStorage.setItem(BANNER_DISMISSED_KEY, "true");
-		window.dispatchEvent(new Event(BANNER_CHANGE_EVENT));
+		setClientBannerDismissed(true);
 	};
 
 	if (dismissed) return null;
