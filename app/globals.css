@@ -388,6 +388,10 @@
 			opacity var(--reveal-dur) var(--reveal-ease),
 			filter var(--reveal-dur) var(--reveal-ease);
 	}
+	.t-skel[data-state="loading"] .t-skel-skeleton {
+		opacity: 0;
+		animation: t-skel-appear 160ms ease-out 150ms forwards;
+	}
 	.t-skel-content {
 		z-index: 2;
 		opacity: 0;
@@ -410,7 +414,16 @@
 	}
 
 	.t-skel-skeleton.is-pulsing > * {
-		animation: t-skel-pulse var(--pulse-dur) ease-in-out var(--pulse-count);
+		animation: t-skel-pulse var(--pulse-dur) ease-in-out 150ms var(--pulse-count);
+	}
+}
+
+@keyframes t-skel-appear {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
 	}
 }
 
@@ -451,6 +464,10 @@
 	.t-skel-skeleton,
 	.t-skel-content {
 		transition: none;
+	}
+
+	.t-skel[data-state="loading"] .t-skel-skeleton {
+		animation: t-skel-appear 0.01ms linear 150ms forwards;
 	}
 
 	.t-skel-skeleton.is-pulsing > * {
