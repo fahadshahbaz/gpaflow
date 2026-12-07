@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,6 +41,7 @@ export function EditSubjectDialog({
 	onOpenChange,
 	onUpdateSubject,
 }: EditSubjectDialogProps) {
+	const [prevSubject, setPrevSubject] = useState(subject);
 	const [name, setName] = useState(subject.name);
 	const [marks, setMarks] = useState(String(subject.obtained_marks));
 	const [totalMarks, setTotalMarks] = useState(String(subject.total_marks ?? 100));
@@ -48,17 +49,18 @@ export function EditSubjectDialog({
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const engine = getUniversityGradingEngine(university);
-	const showTotalMarks = ["gcwuf", "gcuf_arts", "gcuf_eng"].includes(university);
-	const maxCredits = university === "numl" ? 4 : university === "gcwuf" ? 5 : 6;
-
-	useEffect(() => {
+	if (prevSubject !== subject) {
+		setPrevSubject(subject);
 		setName(subject.name);
 		setMarks(String(subject.obtained_marks));
 		setTotalMarks(String(subject.total_marks ?? 100));
 		setCreditHours(String(subject.credit_hours));
 		setError(null);
-	}, [subject]);
+	}
+
+	const engine = getUniversityGradingEngine(university);
+	const showTotalMarks = ["gcwuf", "gcuf_arts", "gcuf_eng"].includes(university);
+	const maxCredits = university === "numl" ? 4 : university === "gcwuf" ? 5 : 6;
 
 	const gradePreview = useMemo(() => {
 		const marksNum = Number.parseFloat(marks);
