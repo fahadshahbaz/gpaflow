@@ -1,116 +1,8 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { getCurrentYear } from "@/lib/date";
+import { UNIVERSITY_POLICIES } from "@/lib/grading/policies";
 import { UniversityAccordionGroup, UniversityAccordionItem } from "./university-accordion";
-
-interface GradeRow {
-	grade: string;
-	marks: string;
-	gp: string;
-}
-
-interface UniversityPolicy {
-	slug: string;
-	name: string;
-	description: string;
-	passMark: string;
-	rounding: string;
-	calculation: string;
-	gradeTable: GradeRow[];
-	isNew?: boolean;
-}
-
-const POLICIES: UniversityPolicy[] = [
-	{
-		slug: "numl",
-		name: "National University of Modern Languages (NUML)",
-		description: "Uses standard letter grades and a 4.0 GPA scale.",
-		passMark: "50%",
-		rounding: "Round to nearest whole number",
-		calculation: "GPA goes up smoothly inside each grade range",
-		gradeTable: [
-			{ grade: "A+", marks: "90% and above", gp: "4.00" },
-			{ grade: "A", marks: "80% to 89.99%", gp: "4.00" },
-			{ grade: "B+", marks: "75% to 79.99%", gp: "3.50 - 3.99" },
-			{ grade: "B", marks: "70% to 74.99%", gp: "3.00 - 3.49" },
-			{ grade: "C+", marks: "65% to 69.99%", gp: "2.50 - 2.99" },
-			{ grade: "C", marks: "60% to 64.99%", gp: "2.00 - 2.49" },
-			{ grade: "D+", marks: "55% to 59.99%", gp: "1.50 - 1.99" },
-			{ grade: "D", marks: "50% to 54.99%", gp: "1.00 - 1.49" },
-			{ grade: "F", marks: "Below 50%", gp: "0.00" },
-		],
-	},
-	{
-		slug: "gcwuf",
-		name: "GC University for Women Faisalabad (GCWUF)",
-		description: "Uses special points lookup tables based on credit hours.",
-		passMark: "40%",
-		rounding: "Round to nearest whole number",
-		calculation: "Looks up points from a table based on subject credit hours",
-		gradeTable: [
-			{
-				grade: "A",
-				marks: "80% and above",
-				gp: "4.00 (varies by credit hours)",
-			},
-			{
-				grade: "B",
-				marks: "65% to 79%",
-				gp: "3.00 - 3.80 (varies by credit hours)",
-			},
-			{
-				grade: "C",
-				marks: "50% to 64%",
-				gp: "2.00 - 2.80 (varies by credit hours)",
-			},
-			{
-				grade: "D",
-				marks: "40% to 49%",
-				gp: "1.00 - 1.90 (varies by credit hours)",
-			},
-			{ grade: "F", marks: "Below 40%", gp: "0.00" },
-		],
-	},
-	{
-		slug: "gcuf_arts",
-		name: "GC University Faisalabad (General / Arts)",
-		description: "For bachelor degrees in arts and general science.",
-		passMark: "40%",
-		rounding: "Ceil Round (decimals always round UP, e.g., 52.1% goes up to 53%)",
-		calculation: "Looks up your grade points directly from a table",
-		isNew: true,
-		gradeTable: [
-			{ grade: "A", marks: "85% and above", gp: "4.00" },
-			{ grade: "A-", marks: "80% to 84%", gp: "3.75 - 3.95" },
-			{ grade: "B+", marks: "70% to 79%", gp: "3.25 - 3.70" },
-			{ grade: "B", marks: "65% to 69%", gp: "3.00 - 3.20" },
-			{ grade: "B-", marks: "60% to 64%", gp: "2.70 - 2.94" },
-			{ grade: "C+", marks: "55% to 59%", gp: "2.35 - 2.63" },
-			{ grade: "C", marks: "50% to 54%", gp: "2.00 - 2.28" },
-			{ grade: "C-", marks: "45% to 49%", gp: "1.50 - 1.90" },
-			{ grade: "D", marks: "40% to 44%", gp: "1.00 - 1.40" },
-			{ grade: "F", marks: "Below 40%", gp: "0.00" },
-		],
-	},
-	{
-		slug: "gcuf_eng",
-		name: "GC University Faisalabad (Engineering)",
-		description: "For bachelor degrees in engineering.",
-		passMark: "55%",
-		rounding: "Ceil Round (decimals always round UP, e.g., 52.1% goes up to 53%)",
-		calculation: "Looks up your grade points from a table. No C-, C, or D grades allowed.",
-		isNew: true,
-		gradeTable: [
-			{ grade: "A", marks: "85% and above", gp: "4.00" },
-			{ grade: "A-", marks: "80% to 84%", gp: "3.75 - 3.95" },
-			{ grade: "B+", marks: "70% to 79%", gp: "3.25 - 3.70" },
-			{ grade: "B", marks: "65% to 69%", gp: "3.00 - 3.20" },
-			{ grade: "B-", marks: "60% to 64%", gp: "2.70 - 2.94" },
-			{ grade: "C+", marks: "55% to 59%", gp: "2.35 - 2.63" },
-			{ grade: "F", marks: "Below 55%", gp: "0.00" },
-		],
-	},
-];
 
 export default async function SupportedUniversitiesPage() {
 	const year = await getCurrentYear();
@@ -138,7 +30,7 @@ export default async function SupportedUniversitiesPage() {
 
 				{/* Accordion List */}
 				<UniversityAccordionGroup defaultOpenSlug="gcuf_arts">
-					{POLICIES.map((uni, idx) => (
+					{UNIVERSITY_POLICIES.map((uni, idx) => (
 						<UniversityAccordionItem
 							key={uni.slug}
 							slug={uni.slug}

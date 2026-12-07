@@ -1,15 +1,10 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cacheLife, cacheTag } from "next/cache";
 import { getUniversityGradingEngine, resolveUniversitySlug } from "@/lib/grading";
+import { normalizeAndGradeSemesters, type RawSemesterRow } from "@/lib/grading/semesters";
 import { getUserDataCacheTag } from "@/lib/supabase/cache-tags";
 import { getPrivateClaims } from "@/lib/supabase/session";
-import type {
-	DashboardStats,
-	Semester,
-	Subject,
-	SubjectInput,
-	UniversitySlug,
-} from "@/types/grading";
+import type { DashboardStats, Semester, UniversitySlug } from "@/types/grading";
 
 let cachedServiceClient: ReturnType<typeof createSupabaseClient> | null = null;
 
@@ -52,7 +47,6 @@ async function getCachedSemesters(userId: string, university: UniversitySlug): P
 	cacheLife("hours");
 
 	const supabase = createCacheSupabaseClient();
-	const engine = getUniversityGradingEngine(university);
 
 	const { data: semesters, error } = await supabase
 		.from("semesters")
@@ -77,49 +71,7 @@ async function getCachedSemesters(userId: string, university: UniversitySlug): P
 		throw new Error(error?.message || "Failed to fetch semesters");
 	}
 
-	type RawSubjectRow = Omit<SubjectInput, "total_marks"> & {
-		total_marks: number | null | undefined;
-	};
-
-	type RawSemester = {
-		id: string;
-		name: string;
-		semester_number: number;
-		year: number;
-		subjects: RawSubjectRow[] | null;
-	};
-
-	return (semesters as RawSemester[]).map((semester): Semester => {
-		const rawSubjects: SubjectInput[] = (semester.subjects || []).map((subject) => ({
-			...subject,
-			total_marks: subject.total_marks ?? undefined,
-		}));
-
-		const subjectsWithGrades: Subject[] = rawSubjects.map((subject): Subject => ({
-			...subject,
-			grade_point: engine.calculateGradePoint(
-				subject.obtained_marks,
-				subject.credit_hours,
-				subject.total_marks,
-			),
-			letter_grade: String(
-				engine.getLetterGrade(subject.obtained_marks, subject.credit_hours, subject.total_marks),
-			),
-		}));
-
-		const sgpa = engine.calculateSGPA(subjectsWithGrades);
-		const totalCreditHours = subjectsWithGrades.reduce((sum, s) => sum + s.credit_hours, 0);
-
-		return {
-			id: semester.id,
-			name: semester.name,
-			semester_number: semester.semester_number,
-			year: semester.year,
-			sgpa,
-			total_credit_hours: totalCreditHours,
-			subjects: subjectsWithGrades,
-		};
-	});
+	return normalizeAndGradeSemesters(semesters as RawSemesterRow[], university);
 }
 
 export function computeDashboardStats(
