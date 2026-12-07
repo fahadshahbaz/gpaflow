@@ -132,10 +132,14 @@ export function StatsCards({
 							<span className="font-normal text-slate-500">Progress to Target</span>
 							<span className="font-normal text-slate-800">{optimisticTargetGpa.toFixed(2)}</span>
 						</div>
-						<div className="h-2.5 overflow-hidden rounded-full border border-slate-200/70 bg-slate-100 p-[1px]">
+						<div className="h-3.5 overflow-hidden rounded-full border border-slate-200/70 bg-slate-100 p-[1px]">
 							<div
-								className="from-primary to-primary-600 h-full rounded-full bg-gradient-to-r shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-[width] duration-300 ease-out"
-								style={{ width: `${percentageToTarget}%` }}
+								className="h-full rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-[width] duration-300 ease-out"
+								style={{
+									width: `${percentageToTarget}%`,
+									backgroundImage:
+										"repeating-linear-gradient(90deg, transparent 0px, transparent 3px, rgba(255,255,255,0.16) 3px, rgba(255,255,255,0.16) 5px), linear-gradient(to right, var(--primary), var(--primary-600))",
+								}}
 							/>
 						</div>
 					</div>

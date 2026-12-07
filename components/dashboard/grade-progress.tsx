@@ -110,12 +110,12 @@ export function GradeProgress({ semesters }: GradeProgressProps) {
 									<span className="text-sm font-normal text-slate-500">{item.grade}</span>
 									<span className="text-sm font-normal text-slate-700">{item.count}</span>
 								</div>
-								<div className="h-2.5 overflow-hidden rounded-full border border-slate-200/70 bg-slate-100 p-[1px]">
+								<div className="h-3.5 overflow-hidden rounded-full border border-slate-200/70 bg-slate-100 p-[1px]">
 									<div
 										className="h-full rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-500"
 										style={{
 											width: `${item.percentage}%`,
-											backgroundImage: `repeating-linear-gradient(90deg, transparent 0px, transparent 3px, rgba(255,255,255,0.15) 3px, rgba(255,255,255,0.15) 5px), ${item.color}`,
+											backgroundImage: `repeating-linear-gradient(90deg, transparent 0px, transparent 3px, rgba(255,255,255,0.16) 3px, rgba(255,255,255,0.16) 5px), ${item.color}`,
 										}}
 									/>
 								</div>
