@@ -1,8 +1,8 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cacheLife, cacheTag } from "next/cache";
 import { getUniversityGradingEngine, resolveUniversitySlug } from "@/lib/grading";
-import { getClaims } from "@/lib/supabase/auth";
 import { getUserDataCacheTag } from "@/lib/supabase/cache-tags";
+import { getPrivateClaims } from "@/lib/supabase/session";
 import type {
 	DashboardStats,
 	Semester,
@@ -11,7 +11,13 @@ import type {
 	UniversitySlug,
 } from "@/types/grading";
 
+let cachedServiceClient: ReturnType<typeof createSupabaseClient> | null = null;
+
 function createCacheSupabaseClient() {
+	if (cachedServiceClient) {
+		return cachedServiceClient;
+	}
+
 	const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 	const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -19,19 +25,21 @@ function createCacheSupabaseClient() {
 		throw new Error("Missing Supabase configuration for cached server queries");
 	}
 
-	return createSupabaseClient(url, serviceKey, {
+	cachedServiceClient = createSupabaseClient(url, serviceKey, {
 		auth: {
 			persistSession: false,
 			autoRefreshToken: false,
 		},
 	});
+
+	return cachedServiceClient;
 }
 
 async function authorizeAndResolveUniversity(
 	expectedUserId: string,
 	university?: UniversitySlug,
 ): Promise<UniversitySlug> {
-	const claims = await getClaims();
+	const claims = await getPrivateClaims();
 	if (!claims?.sub || claims.sub !== expectedUserId) {
 		throw new Error("Unauthorized");
 	}
@@ -114,16 +122,11 @@ async function getCachedSemesters(userId: string, university: UniversitySlug): P
 	});
 }
 
-async function getCachedDashboardStats(
-	userId: string,
+export function computeDashboardStats(
+	semesters: Semester[],
 	university: UniversitySlug,
 	targetGpa: number,
-): Promise<DashboardStats> {
-	"use cache";
-	cacheTag(getUserDataCacheTag(userId));
-	cacheLife("hours");
-
-	const semesters = await getCachedSemesters(userId, university);
+): DashboardStats {
 	const engine = getUniversityGradingEngine(university);
 
 	const cgpa = engine.calculateCGPA(
@@ -141,6 +144,19 @@ async function getCachedDashboardStats(
 		semesterCount: semesters.length,
 		targetGpa,
 	};
+}
+
+async function getCachedDashboardStats(
+	userId: string,
+	university: UniversitySlug,
+	targetGpa: number,
+): Promise<DashboardStats> {
+	"use cache";
+	cacheTag(getUserDataCacheTag(userId));
+	cacheLife("hours");
+
+	const semesters = await getCachedSemesters(userId, university);
+	return computeDashboardStats(semesters, university, targetGpa);
 }
 
 export async function getSemesters(
