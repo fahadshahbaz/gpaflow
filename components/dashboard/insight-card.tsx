@@ -97,7 +97,7 @@ export function InsightCard({ semesters, cgpa }: InsightCardProps) {
 
 	return (
 		<div
-			className={`relative overflow-hidden rounded-[32px] bg-gradient-to-br ${insight.gradient} flex h-full flex-col border border-white/15 p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.05),0_8px_24px_rgba(0,0,0,0.02)]`}
+			className={`relative overflow-hidden rounded-[16px] bg-gradient-to-br ${insight.gradient} flex h-full flex-col border border-white/15 p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(15,23,42,0.08)]`}
 		>
 			{/* Content */}
 			<div className="relative z-10 mb-4">
@@ -107,7 +107,7 @@ export function InsightCard({ semesters, cgpa }: InsightCardProps) {
 							Insights
 						</span>
 					</div>
-					<div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/15 text-white transition-transform duration-300 hover:rotate-12">
+					<div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] border border-white/15 bg-white/15 text-white transition-transform duration-300 hover:rotate-12">
 						<Brain className="h-4.5 w-4.5" />
 					</div>
 				</div>

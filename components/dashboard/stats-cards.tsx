@@ -94,11 +94,11 @@ export function StatsCards({
 		<>
 			{/* CGPA Card - Large Featured */}
 			<div className="col-span-12 md:col-span-6 lg:col-span-4">
-				<div className="card-skeuo flex h-full flex-col justify-between rounded-[32px] p-6">
+				<div className="card-skeuo flex h-full flex-col justify-between rounded-[16px] p-6">
 					<div>
 						<div className="mb-3 flex items-center justify-between">
 							<h3 className="text-sm font-normal text-slate-500">Cumulative GPA</h3>
-							<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-slate-200/80 text-slate-400/90 shadow-[inset_0_1px_0_#ffffff,0_2px_4px_rgba(0,0,0,0.02)]">
+							<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] text-slate-400">
 								<GraduationCap className="h-4.5 w-4.5" />
 							</div>
 						</div>
@@ -108,10 +108,10 @@ export function StatsCards({
 							</span>
 							{gpaChange !== null && !isMaxReached && (
 								<div
-									className={`mb-0.5 flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-normal shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1.5px_3px_rgba(0,0,0,0.03)] sm:px-2.5 sm:py-1 sm:text-xs ${
+									className={`mb-0.5 flex items-center gap-1 rounded-[8px] border px-2 py-0.5 text-[11px] font-medium sm:px-2.5 sm:text-xs ${
 										gpaChange >= 0
-											? "border-emerald-200/50 bg-emerald-50/80 text-emerald-600"
-											: "border-rose-200/50 bg-rose-50/80 text-rose-600"
+											? "border-emerald-200/70 bg-emerald-50/80 text-emerald-700"
+											: "border-rose-200/70 bg-rose-50/80 text-rose-700"
 									}`}
 								>
 									{gpaChange >= 0 ? (
@@ -132,9 +132,9 @@ export function StatsCards({
 							<span className="font-normal text-slate-500">Progress to Target</span>
 							<span className="font-normal text-slate-800">{optimisticTargetGpa.toFixed(2)}</span>
 						</div>
-						<div className="h-3 overflow-hidden rounded-full border border-slate-200/20 bg-slate-100/90 p-[1px] shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.06),0_1px_0_rgba(255,255,255,0.8)]">
+						<div className="h-2.5 overflow-hidden rounded-full border border-slate-200/70 bg-slate-100 p-[1px]">
 							<div
-								className="from-primary to-primary-600 h-full rounded-full bg-gradient-to-r shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_1px_2px_rgba(0,0,0,0.15)] transition-[width] duration-300 ease-out"
+								className="from-primary to-primary-600 h-full rounded-full bg-gradient-to-r shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-[width] duration-300 ease-out"
 								style={{ width: `${percentageToTarget}%` }}
 							/>
 						</div>
@@ -144,11 +144,11 @@ export function StatsCards({
 
 			{/* Credit Hours */}
 			<div className="col-span-6 md:col-span-6 lg:col-span-2">
-				<div className="card-skeuo flex h-full flex-col justify-between rounded-[32px] p-6">
+				<div className="card-skeuo flex h-full flex-col justify-between rounded-[16px] p-6">
 					<div>
 						<div className="mb-3 flex items-center justify-between">
 							<h3 className="text-sm font-normal text-slate-500">Total Credits</h3>
-							<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-slate-200/80 text-slate-400/90 shadow-[inset_0_1px_0_#ffffff,0_2px_4px_rgba(0,0,0,0.02)]">
+							<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] text-slate-400">
 								<Award className="h-4.5 w-4.5" />
 							</div>
 						</div>
@@ -162,11 +162,11 @@ export function StatsCards({
 
 			{/* Semesters */}
 			<div className="col-span-6 md:col-span-6 lg:col-span-2">
-				<div className="card-skeuo flex h-full flex-col justify-between rounded-[32px] p-6">
+				<div className="card-skeuo flex h-full flex-col justify-between rounded-[16px] p-6">
 					<div>
 						<div className="mb-3 flex items-center justify-between">
 							<h3 className="text-sm font-normal text-slate-500">Semesters</h3>
-							<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-slate-200/80 text-slate-400/90 shadow-[inset_0_1px_0_#ffffff,0_2px_4px_rgba(0,0,0,0.02)]">
+							<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] text-slate-400">
 								<Calendar className="h-4.5 w-4.5" />
 							</div>
 						</div>
@@ -177,17 +177,17 @@ export function StatsCards({
 							<span className="mb-1 text-lg leading-none font-normal text-slate-400">/ 8</span>
 						</div>
 					</div>
-					{/* 8-segment hardware LED indicator bar */}
+					{/* 8-segment indicator bar */}
 					<div className="mt-3 flex gap-1">
 						{Array.from({ length: 8 }, (_, i) => {
 							const isLit = i < semesterCount;
 							return (
 								<div
 									key={i}
-									className={`h-3 flex-1 rounded-sm border transition-[background-color,box-shadow,border-color] duration-300 ease-out ${
+									className={`h-2.5 flex-1 rounded-[4px] border transition-[background-color,border-color] duration-300 ease-out ${
 										isLit
-											? "border-emerald-500/20 bg-gradient-to-br from-emerald-400 to-emerald-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_1.5px_3px_rgba(16,185,129,0.3)]"
-											: "border-slate-200/50 bg-slate-100/95 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04),0_1px_0_rgba(255,255,255,0.7)]"
+											? "border-emerald-600/20 bg-emerald-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+											: "border-slate-200/70 bg-slate-100"
 									}`}
 									title={`Semester ${i + 1}`}
 								/>
@@ -199,18 +199,18 @@ export function StatsCards({
 
 			{/* Target GPA - Editable */}
 			<div className="col-span-12 md:col-span-6 lg:col-span-4">
-				<div className="card-skeuo flex h-full flex-col justify-between rounded-[32px] p-6">
+				<div className="card-skeuo flex h-full flex-col justify-between rounded-[16px] p-6">
 					<div className="mb-3 flex items-center justify-between">
 						<h3 className="text-sm font-normal text-slate-500">Target GPA</h3>
 						<div className="flex items-center gap-2">
 							{semesterCount > 0 && !isEditing && (
 								<span
-									className={`rounded-full border px-1.5 py-0.5 text-[10px] font-normal shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1.5px_3px_rgba(0,0,0,0.03)] sm:px-2.5 sm:py-1 sm:text-xs ${
+									className={`rounded-[8px] border px-2 py-0.5 text-[11px] font-medium sm:px-2.5 sm:text-xs ${
 										isTargetMet
-											? "border-emerald-200/50 bg-emerald-50/80 text-emerald-600"
+											? "border-emerald-200/70 bg-emerald-50/80 text-emerald-700"
 											: isMaxReached
 												? "border-slate-200/80 bg-slate-100 text-slate-600"
-												: "border-amber-200/50 bg-amber-50/80 text-amber-600"
+												: "border-amber-200/70 bg-amber-50/80 text-amber-700"
 									}`}
 								>
 									{isTargetMet ? "Achieved" : isMaxReached ? "Completed" : "In Progress"}
@@ -220,11 +220,11 @@ export function StatsCards({
 								<button
 									type="button"
 									onClick={handleStartEdit}
-									className="icon-skeuo-raised flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 text-slate-500 shadow-[inset_0_1px_0_#ffffff,0_2px_4px_rgba(0,0,0,0.04)] transition-all hover:scale-[1.03] hover:text-slate-700 active:scale-[0.97]"
+									className="icon-skeuo-raised flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] text-slate-500 transition-colors hover:text-slate-800 active:scale-[0.98]"
 									aria-label="Edit target GPA"
 									title="Edit target GPA"
 								>
-									<Pencil className="h-4 w-4" />
+									<Pencil className="h-3.5 w-3.5" />
 								</button>
 							)}
 						</div>
@@ -240,7 +240,7 @@ export function StatsCards({
 									max="4"
 									value={editValue}
 									onChange={(e) => setEditValue(e.target.value)}
-									className="focus:ring-primary/20 w-full rounded-2xl border border-slate-200/80 bg-[#f8fafc] px-4 py-2.5 text-4xl font-light tracking-tight text-slate-800 shadow-[inset_0_2px_5px_rgba(0,0,0,0.06),0_1px_0_#ffffff] focus:ring-2 focus:outline-none"
+									className="w-full rounded-[10px] border border-slate-200/90 bg-white px-3.5 py-2 text-3xl font-light tracking-tight text-slate-800 tabular-nums transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none"
 									disabled={isPending}
 								/>
 							</div>
@@ -254,7 +254,7 @@ export function StatsCards({
 									type="button"
 									onClick={handleSave}
 									disabled={isPending}
-									className="from-primary to-primary-600 hover:from-primary-500 hover:to-primary-650 border-primary/45 flex flex-1 items-center justify-center gap-2 rounded-xl border bg-gradient-to-b px-4 py-2.5 text-sm font-normal text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_6px_rgba(15,23,42,0.08)] transition-all active:scale-[0.98]"
+									className="btn-skeuo-primary flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-xs font-bold"
 								>
 									<Check className="h-4 w-4" />
 									Save
@@ -263,7 +263,7 @@ export function StatsCards({
 									type="button"
 									onClick={handleCancel}
 									disabled={isPending}
-									className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 px-4 py-2.5 text-sm font-normal text-slate-700 shadow-[inset_0_1px_0_#ffffff,0_2px_4px_rgba(0,0,0,0.03)] transition-all hover:bg-slate-50 active:scale-[0.98]"
+									className="btn-skeuo-white flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-xs font-semibold text-slate-700"
 								>
 									<X className="h-4 w-4" />
 									Cancel

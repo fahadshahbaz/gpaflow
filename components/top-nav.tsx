@@ -170,10 +170,10 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 				<div
 					ref={mobileMenuRef}
 					className={cn(
-						"t-acc w-full max-w-md mx-auto md:max-w-none bg-white md:bg-transparent md:backdrop-blur-none border border-slate-200/50 md:border-transparent rounded-2xl md:rounded-none transition-[background-color,border-color,border-radius,box-shadow,translate,transform] duration-300 ease-out flex flex-col md:flex-row md:items-center md:justify-between md:h-15 overflow-hidden md:overflow-visible",
+						"t-acc w-full max-w-md mx-auto md:max-w-none bg-white md:bg-transparent md:backdrop-blur-none border border-slate-200/80 md:border-transparent rounded-[14px] md:rounded-none transition-[background-color,border-color,border-radius,box-shadow,translate,transform] duration-300 ease-out flex flex-col md:flex-row md:items-center md:justify-between md:h-15 overflow-hidden md:overflow-visible",
 						isMobileOpen
-							? "shadow-[0_24px_48px_-12px_rgba(15,23,42,0.15),0_12px_24px_-8px_rgba(15,23,42,0.1),inset_0_1px_0_#ffffff] translate-y-1"
-							: "shadow-[0_8px_30px_rgba(15,23,42,0.03),inset_0_1px_0_#ffffff] md:shadow-none",
+							? "shadow-[0_16px_36px_-10px_rgba(15,23,42,0.14),0_4px_12px_-4px_rgba(15,23,42,0.06)] translate-y-1"
+							: "shadow-[0_1px_3px_rgba(15,23,42,0.04)] md:shadow-none",
 					)}
 					data-open={isMobileOpen}
 				>
@@ -187,11 +187,11 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 							{/* Desktop Navigation */}
 							<nav
 								ref={tabsRef}
-								className="t-tabs flex items-center gap-1.5 rounded-full bg-slate-100 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_2px_8px_rgba(0,0,0,0.03)] transition-all duration-500 ease-out"
+								className="t-tabs flex items-center gap-1 rounded-full border border-slate-200/60 bg-slate-100/90 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-500 ease-out"
 							>
 								<span
 									ref={pillRef}
-									className="t-tabs-pill rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.04),inset_0_1px_0_#ffffff]"
+									className="t-tabs-pill rounded-full bg-white shadow-[0_1px_2px_rgba(15,23,42,0.06),inset_0_1px_0_#ffffff]"
 									aria-hidden="true"
 								/>
 								{navItems.map((item) => {
@@ -214,14 +214,14 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 							</nav>
 
 							{/* Profile Dropdown Container */}
-							<div className="flex h-12 items-center rounded-full bg-slate-100 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_2px_8px_rgba(0,0,0,0.03)] transition-all duration-500 ease-out">
+							<div className="flex h-12 items-center rounded-full border border-slate-200/60 bg-slate-100/90 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-500 ease-out">
 								<div className="relative" ref={dropdownRef}>
 									<button
 										type="button"
 										onClick={toggleDropdown}
-										className="flex h-10 cursor-pointer items-center gap-2 rounded-full bg-white pr-3 pl-1 shadow-[0_2px_4px_rgba(0,0,0,0.04),inset_0_1px_0_#ffffff] transition-[transform] duration-200 ease-out active:scale-[0.97]"
+										className="flex h-10 cursor-pointer items-center gap-2 rounded-full bg-white pr-3 pl-1 shadow-[0_1px_2px_rgba(15,23,42,0.06),inset_0_1px_0_#ffffff] transition-[transform] duration-200 ease-out active:scale-[0.98]"
 									>
-										<div className="flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-blue-400 to-blue-600 shadow-[0_2px_4px_rgba(37,99,235,0.1)]">
+										<div className="flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-blue-500 to-blue-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
 											<span className="text-xs font-bold tracking-wide text-white">
 												{userName?.charAt(0).toUpperCase() ||
 													userEmail?.charAt(0).toUpperCase() ||
@@ -240,7 +240,7 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 										<div
 											data-origin="top-right"
 											className={cn(
-												"t-dropdown absolute right-0 mt-3 w-64 rounded-[1.25rem] bg-white border border-slate-200/80 shadow-[0_16px_36px_-8px_rgba(0,0,0,0.08),0_4px_12px_-2px_rgba(0,0,0,0.03),inset_0_1px_0_#ffffff] pb-2 z-[100] overflow-hidden",
+												"t-dropdown absolute right-0 mt-2.5 w-64 rounded-[12px] bg-white border border-slate-200/90 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.12),0_2px_8px_-2px_rgba(15,23,42,0.04)] pb-1.5 z-[100] overflow-hidden",
 												showDropdown && "is-open",
 												isDropdownClosing && "is-closing",
 											)}
@@ -254,7 +254,7 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 												<Link
 													href="/dashboard/settings"
 													onClick={closeDropdown}
-													className="group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-normal text-slate-600 transition-colors duration-200 ease-out hover:bg-slate-50 hover:text-slate-800"
+													className="group flex items-center gap-3 rounded-[8px] px-3 py-2 text-sm font-normal text-slate-600 transition-colors duration-150 ease-out hover:bg-slate-50 hover:text-slate-900"
 												>
 													<Settings className="h-4 w-4 text-slate-400 transition-colors group-hover:text-slate-600" />
 													Settings
@@ -262,7 +262,7 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 												<form action={signOut}>
 													<button
 														type="submit"
-														className="group flex w-[calc(100%-1px)] cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-normal text-rose-500 transition-colors duration-200 ease-out hover:bg-rose-50/50 hover:text-rose-600"
+														className="group flex w-full cursor-pointer items-center gap-3 rounded-[8px] px-3 py-2 text-sm font-normal text-rose-500 transition-colors duration-150 ease-out hover:bg-rose-50/70 hover:text-rose-600"
 													>
 														<LogOut className="text-rose-450 h-4 w-4 transition-colors group-hover:text-rose-600" />
 														Sign Out
@@ -279,7 +279,7 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 							<button
 								type="button"
 								onClick={() => setIsMobileOpen(!isMobileOpen)}
-								className="text-slate-650 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl transition-all duration-200 hover:bg-slate-100/50 hover:text-slate-900 active:scale-90"
+								className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[10px] text-slate-600 transition-all duration-150 hover:bg-slate-100/80 hover:text-slate-900 active:scale-95"
 								aria-expanded={isMobileOpen}
 								aria-label="Toggle navigation menu"
 							>
@@ -304,10 +304,10 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 											href={item.href}
 											onClick={() => setIsMobileOpen(false)}
 											className={cn(
-												"group flex items-center gap-3 px-3.5 py-2.5 text-sm font-normal rounded-xl transition-colors duration-200 ease-out mx-0.5",
+												"group flex items-center gap-3 px-3.5 py-2.5 text-sm font-normal rounded-[10px] transition-colors duration-150 ease-out",
 												isActive
 													? "text-blue-700 bg-blue-50/80"
-													: "text-slate-600 hover:text-slate-800 hover:bg-slate-50",
+													: "text-slate-600 hover:text-slate-900 hover:bg-slate-50",
 											)}
 										>
 											<item.icon
@@ -325,7 +325,7 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 										<button
 											type="submit"
 											onClick={() => setIsMobileOpen(false)}
-											className="group flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-normal text-rose-500 transition-colors duration-200 ease-out hover:bg-rose-50/50 hover:text-rose-600"
+											className="group flex w-full cursor-pointer items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-sm font-normal text-rose-500 transition-colors duration-150 ease-out hover:bg-rose-50/70 hover:text-rose-600"
 										>
 											<LogOut className="text-rose-450 h-4 w-4 transition-colors group-hover:text-rose-600" />
 											Sign out

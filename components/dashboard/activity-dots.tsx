@@ -62,13 +62,13 @@ export function ActivityDots({ semesters }: ActivityDotsProps) {
 	};
 
 	return (
-		<div className="card-skeuo flex h-full flex-col rounded-[32px] p-6">
+		<div className="card-skeuo flex h-full flex-col rounded-[16px] p-6">
 			<div className="mb-4 flex items-start justify-between">
 				<div>
 					<h3 className="text-lg font-semibold text-slate-800">Subjects</h3>
 					<p className="text-sm font-normal text-slate-500">Semester-wise subject breakdown</p>
 				</div>
-				<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-slate-200/80 text-slate-400/90 shadow-[inset_0_1px_0_#ffffff,0_2px_4px_rgba(0,0,0,0.02)]">
+				<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] text-slate-400">
 					<BookOpen className="h-4.5 w-4.5" />
 				</div>
 			</div>
@@ -128,7 +128,7 @@ export function ActivityDots({ semesters }: ActivityDotsProps) {
 						<span className="ml-1 text-xs font-normal text-slate-400">Recent semesters</span>
 					</div>
 					<div className="flex items-center gap-1.5">
-						<div className="h-2.5 w-2.5 rounded-full border border-slate-200/50 bg-slate-100 shadow-[inset_0_1px_1.5px_rgba(0,0,0,0.05)]" />
+						<div className="h-2.5 w-2.5 rounded-full border border-slate-200/70 bg-slate-100" />
 						<span className="text-xs font-normal text-slate-400">Empty</span>
 					</div>
 				</div>

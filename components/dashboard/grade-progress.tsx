@@ -69,20 +69,20 @@ export function GradeProgress({ semesters }: GradeProgressProps) {
 	}, [breakdown, totalSubjects]);
 
 	return (
-		<div className="card-skeuo flex h-full flex-col justify-between rounded-[32px] p-6">
+		<div className="card-skeuo flex h-full flex-col justify-between rounded-[16px] p-6">
 			<div>
 				<div className="mb-4 flex items-start justify-between">
 					<div>
 						<h3 className="text-lg font-semibold text-slate-800">Grade Distribution</h3>
 						{totalSubjects > 0 && (
-							<div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-200/50 bg-emerald-50/80 px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1.5px_3px_rgba(0,0,0,0.03)]">
-								<span className="text-xs font-normal text-emerald-600">
+							<div className="mt-1.5 inline-flex items-center gap-1.5 rounded-[8px] border border-emerald-200/70 bg-emerald-50/80 px-2.5 py-0.5">
+								<span className="text-xs font-medium text-emerald-700">
 									{topGradePercentage}% A's
 								</span>
 							</div>
 						)}
 					</div>
-					<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-slate-200/80 text-slate-400/90 shadow-[inset_0_1px_0_#ffffff,0_2px_4px_rgba(0,0,0,0.02)]">
+					<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] text-slate-400">
 						<Award className="h-4.5 w-4.5" />
 					</div>
 				</div>
@@ -110,9 +110,9 @@ export function GradeProgress({ semesters }: GradeProgressProps) {
 									<span className="text-sm font-normal text-slate-500">{item.grade}</span>
 									<span className="text-sm font-normal text-slate-700">{item.count}</span>
 								</div>
-								<div className="h-3 overflow-hidden rounded-full border border-slate-200/20 bg-slate-100/90 p-[1px] shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.06),0_1px_0_rgba(255,255,255,0.8)]">
+								<div className="h-2.5 overflow-hidden rounded-full border border-slate-200/70 bg-slate-100 p-[1px]">
 									<div
-										className="h-full rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_1px_2px_rgba(0,0,0,0.12)] transition-all duration-500"
+										className="h-full rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-500"
 										style={{
 											width: `${item.percentage}%`,
 											backgroundImage: `repeating-linear-gradient(90deg, transparent 0px, transparent 3px, rgba(255,255,255,0.15) 3px, rgba(255,255,255,0.15) 5px), ${item.color}`,

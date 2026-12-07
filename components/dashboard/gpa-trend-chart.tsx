@@ -34,14 +34,14 @@ export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrend
 	const tooltipPlacement = activePoint ? getTooltipPlacement(activePoint) : null;
 
 	return (
-		<div className="card-skeuo flex h-full flex-col justify-between rounded-[32px] p-5">
+		<div className="card-skeuo flex h-full flex-col justify-between rounded-[16px] p-5">
 			{/* Header */}
 			<div className="mb-2.5 flex items-start justify-between select-none">
 				<div>
 					<h3 className="text-lg font-semibold text-slate-800">GPA Progression</h3>
 					<p className="text-sm font-normal text-slate-500">Semester-wise performance tracking</p>
 				</div>
-				<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-slate-200/80 text-slate-400/90 shadow-[inset_0_1px_0_#ffffff,0_2px_4px_rgba(0,0,0,0.02)]">
+				<div className="icon-skeuo-raised flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] text-slate-400">
 					<TrendingUp className="h-4.5 w-4.5" />
 				</div>
 			</div>
@@ -243,7 +243,7 @@ export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrend
 				</div>
 			) : (
 				/* No-Data Mock Preview Grid with faint background lines and SVG curves */
-				<div className="relative flex h-[254px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/20">
+				<div className="relative flex h-[254px] w-full flex-col items-center justify-center overflow-hidden rounded-[12px] border border-slate-100 bg-slate-50/20">
 					{/* Mock Background Grid Lines */}
 					<div className="pointer-events-none absolute inset-0 grid grid-cols-6 grid-rows-4 opacity-[0.06]">
 						{Array.from({ length: 24 }).map((_, i) => (
@@ -288,7 +288,7 @@ export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrend
 
 					{/* Content Call-To-Action */}
 					<div className="relative z-10 flex flex-col items-center justify-center p-6 text-center select-none">
-						<div className="icon-skeuo-raised mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200/80 text-slate-400/90 shadow-[inset_0_1px_0_#ffffff,0_2px_6px_rgba(0,0,0,0.03)]">
+						<div className="icon-skeuo-raised mb-3 flex h-12 w-12 items-center justify-center rounded-[12px] text-slate-400">
 							<TrendingUp className="h-5 w-5" />
 						</div>
 						<h4 className="mb-1 text-sm font-normal text-slate-700">No Academic Data Yet</h4>

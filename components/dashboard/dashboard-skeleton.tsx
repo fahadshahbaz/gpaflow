@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 function Skeleton({ className }: { className?: string }) {
-	return <div className={cn("bg-slate-200/60 rounded-xl", className)} />;
+	return <div className={cn("rounded-[10px] bg-slate-200/60", className)} />;
 }
 
 export function DashboardSkeletonContent() {
@@ -16,36 +16,36 @@ export function DashboardSkeletonContent() {
 			{/* Stats Grid Skeleton */}
 			<div className="mb-3 grid grid-cols-12 gap-3">
 				<div className="col-span-6 sm:col-span-3">
-					<Skeleton className="h-28 rounded-2xl" />
+					<Skeleton className="h-28 rounded-[16px]" />
 				</div>
 				<div className="col-span-6 sm:col-span-3">
-					<Skeleton className="h-28 rounded-2xl" />
+					<Skeleton className="h-28 rounded-[16px]" />
 				</div>
 				<div className="col-span-6 sm:col-span-3">
-					<Skeleton className="h-28 rounded-2xl" />
+					<Skeleton className="h-28 rounded-[16px]" />
 				</div>
 				<div className="col-span-6 sm:col-span-3">
-					<Skeleton className="h-28 rounded-2xl" />
+					<Skeleton className="h-28 rounded-[16px]" />
 				</div>
 			</div>
 
 			{/* Chart + Insights Skeleton */}
 			<div className="mb-3 grid grid-cols-12 gap-3">
 				<div className="col-span-12 lg:col-span-8">
-					<Skeleton className="h-80 rounded-3xl" />
+					<Skeleton className="h-80 rounded-[16px]" />
 				</div>
 				<div className="col-span-12 lg:col-span-4">
-					<Skeleton className="h-80 rounded-3xl" />
+					<Skeleton className="h-80 rounded-[16px]" />
 				</div>
 			</div>
 
 			{/* Activity & Grade Skeleton */}
 			<div className="grid grid-cols-12 gap-3">
 				<div className="col-span-12 md:col-span-6">
-					<Skeleton className="h-48 rounded-3xl" />
+					<Skeleton className="h-48 rounded-[16px]" />
 				</div>
 				<div className="col-span-12 md:col-span-6">
-					<Skeleton className="h-48 rounded-3xl" />
+					<Skeleton className="h-48 rounded-[16px]" />
 				</div>
 			</div>
 		</div>
