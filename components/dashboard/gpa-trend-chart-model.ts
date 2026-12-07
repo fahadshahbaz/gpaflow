@@ -122,8 +122,8 @@ export function getBarPresentation(
 			isActive: false,
 			isDimmed: true,
 			isLatest,
-			opacity: 0.25,
-			labelOpacity: 0.3,
+			opacity: 0.55,
+			labelOpacity: 0.45,
 			useFadedGradient: true,
 		};
 	}

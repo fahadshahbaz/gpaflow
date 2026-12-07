@@ -4,12 +4,17 @@ import { TrendingUp } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import type { Semester } from "@/types/grading";
 import {
-	buildConnectorAreaPath,
 	buildGpaTrendPoints,
 	getBarPresentation,
 	getTooltipPlacement,
 	reduceChartActiveIndex,
 } from "./gpa-trend-chart-model";
+
+const HATCH_TRACK_STYLE = {
+	backgroundColor: "#f8fafc",
+	backgroundImage:
+		"repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.16) 0px, rgba(148, 163, 184, 0.16) 1.5px, transparent 1.5px, transparent 6px)",
+} as const;
 
 interface GPATrendChartProps {
 	semesters: Semester[];
@@ -21,11 +26,9 @@ export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrend
 	const [activeIndex, setActiveIndex] = useState<number | null>(defaultActiveIndex);
 	const lastPointerTypeRef = useRef<string>("mouse");
 	const isTouchFocusPendingRef = useRef(false);
-	const gradientId = useId();
 	const tooltipId = useId();
 
 	const chartData = useMemo(() => buildGpaTrendPoints(semesters), [semesters]);
-	const connectorPath = useMemo(() => buildConnectorAreaPath(chartData), [chartData]);
 
 	const hasData = chartData.length > 0;
 	const resolvedActiveIndex =
@@ -47,192 +50,182 @@ export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrend
 			</div>
 
 			{hasData ? (
-				<div className="relative mt-1.5 flex min-h-[175px] flex-1 flex-col justify-between">
-					<div className="relative mt-1 h-[135px] w-full">
-						{/* Baseline Shelf */}
-						<div className="absolute right-0 bottom-0 left-0 z-0 h-[1.5px] rounded-full bg-slate-200/70" />
-
-						{/* Native SVG + HTML Chart */}
-						<div className="absolute inset-x-0 top-[15px] bottom-0 z-10">
-							{connectorPath && (
-								<svg
-									className="pointer-events-none absolute inset-0 h-full w-full"
-									viewBox="0 0 1000 120"
-									preserveAspectRatio="none"
-									aria-hidden="true"
-								>
-									<defs>
-										<linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-											<stop offset="0%" stopColor="var(--primary)" stopOpacity={0.08} />
-											<stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-										</linearGradient>
-									</defs>
-									<path d={connectorPath} fill={`url(#${gradientId})`} />
-								</svg>
-							)}
-
-							{/* Floating Pill Tooltip */}
-							{activePoint && tooltipPlacement && (
-								<div
-									id={tooltipId}
-									role="tooltip"
-									className="animate-in fade-in pointer-events-none absolute inset-x-0 z-20 duration-150 select-none"
-									style={{
-										bottom: `calc(${tooltipPlacement.bottomPct}% + 4px)`,
-									}}
-								>
-									<div
-										className={`absolute bottom-[26px] flex items-center gap-2.5 rounded-full border border-slate-800 bg-slate-900/95 px-4 py-1.5 text-[11px] font-medium whitespace-nowrap text-slate-100 shadow-[0_12px_30px_rgba(15,23,42,0.25)] backdrop-blur-md ${
-											tooltipPlacement.align === "left"
-												? "left-0"
-												: tooltipPlacement.align === "right"
-													? "right-0"
-													: "-translate-x-1/2"
-										}`}
-										style={
-											tooltipPlacement.align === "center"
-												? { left: `${tooltipPlacement.pointerLeftPct}%` }
-												: undefined
-										}
-									>
-										<span className="font-bold text-white">{activePoint.semester}</span>
-										<span className="h-3 w-[1px] bg-slate-800" />
-										<span className="flex items-center gap-1">
-											<span className="font-normal text-slate-400">SGPA:</span>
-											<span className="text-primary-foreground font-semibold">
-												{activePoint.sgpa.toFixed(2)}
-											</span>
-										</span>
-										<span className="h-3 w-[1px] bg-slate-800" />
-										<span className="flex items-center gap-1">
-											<span className="font-normal text-slate-400">CGPA:</span>
-											<span className="font-semibold text-slate-200">
-												{activePoint.cgpa.toFixed(2)}
-											</span>
-										</span>
-									</div>
-									{/* Hollow pointer dot */}
-									<div
-										className="absolute bottom-0 flex -translate-x-1/2 flex-col items-center"
-										style={{ left: `${tooltipPlacement.pointerLeftPct}%` }}
-									>
-										<div className="h-2.5 w-[1px] bg-slate-400/50" />
-										<div className="border-primary mt-0.5 h-2 w-2 animate-pulse rounded-full border bg-white shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
-									</div>
-								</div>
-							)}
-
-							{/* Semester Bars */}
+				<div className="relative mt-8 flex flex-1 flex-col justify-between">
+					<div className="relative h-[176px] w-full">
+						{/* Floating Pill Tooltip anchored cleanly above slot track */}
+						{activePoint && tooltipPlacement && (
 							<div
-								className="relative z-10 flex h-full w-full items-end"
-								onPointerLeave={(e) =>
-									setActiveIndex((prev) =>
-										reduceChartActiveIndex(prev, {
-											type: "pointerLeave",
-											pointerType: e.pointerType,
-										}),
-									)
-								}
-								onBlur={(e) => {
-									if (!e.currentTarget.contains(e.relatedTarget)) {
-										setActiveIndex((prev) => reduceChartActiveIndex(prev, { type: "blur" }));
-									}
-								}}
+								id={tooltipId}
+								role="tooltip"
+								className="animate-in fade-in pointer-events-none absolute inset-x-0 bottom-[calc(100%+6px)] z-20 duration-150 select-none"
 							>
-								{chartData.map((item, index) => {
-									const visual = getBarPresentation(index, chartData.length, resolvedActiveIndex);
+								<div
+									className={`absolute bottom-0 flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-[11px] font-medium whitespace-nowrap text-slate-100 shadow-[0_8px_20px_rgba(15,23,42,0.2)] ${
+										tooltipPlacement.align === "left"
+											? "left-0"
+											: tooltipPlacement.align === "right"
+												? "right-0"
+												: "-translate-x-1/2"
+									}`}
+									style={
+										tooltipPlacement.align === "center"
+											? { left: `${tooltipPlacement.pointerLeftPct}%` }
+											: undefined
+									}
+								>
+									<span className="font-bold text-white">{activePoint.semester}</span>
+									<span className="h-3 w-[1px] bg-slate-700" />
+									<span className="flex items-center gap-1">
+										<span className="font-normal text-slate-400">SGPA:</span>
+										<span className="font-semibold text-white">{activePoint.sgpa.toFixed(2)}</span>
+									</span>
+									<span className="h-3 w-[1px] bg-slate-700" />
+									<span className="flex items-center gap-1">
+										<span className="font-normal text-slate-400">CGPA:</span>
+										<span className="font-semibold text-slate-200">
+											{activePoint.cgpa.toFixed(2)}
+										</span>
+									</span>
+								</div>
+							</div>
+						)}
 
-									return (
-										<button
-											key={item.name}
-											type="button"
-											className="group flex h-full flex-1 cursor-pointer items-end justify-center px-[3px] focus:outline-none"
-											aria-label={`${item.semester} (${item.name}): SGPA ${item.sgpa.toFixed(2)}, CGPA ${item.cgpa.toFixed(2)}`}
-											aria-describedby={visual.isActive ? tooltipId : undefined}
-											onPointerDown={(e) => {
-												lastPointerTypeRef.current = e.pointerType;
-												isTouchFocusPendingRef.current = e.pointerType === "touch";
-											}}
-											onPointerCancel={() => {
-												lastPointerTypeRef.current = "mouse";
-												isTouchFocusPendingRef.current = false;
-											}}
-											onPointerEnter={(e) =>
-												setActiveIndex((prev) =>
-													reduceChartActiveIndex(prev, {
-														type: "pointerEnter",
-														index,
-														pointerType: e.pointerType,
-													}),
-												)
+						{/* Slotted Diagonal-Hatch Semester Bars */}
+						<div
+							className="relative z-10 flex h-full w-full items-stretch gap-2 sm:gap-3.5"
+							onPointerLeave={(e) =>
+								setActiveIndex((prev) =>
+									reduceChartActiveIndex(prev, {
+										type: "pointerLeave",
+										pointerType: e.pointerType,
+									}),
+								)
+							}
+							onBlur={(e) => {
+								if (!e.currentTarget.contains(e.relatedTarget)) {
+									setActiveIndex((prev) => reduceChartActiveIndex(prev, { type: "blur" }));
+								}
+							}}
+						>
+							{chartData.map((item, index) => {
+								const visual = getBarPresentation(index, chartData.length, resolvedActiveIndex);
+								const isFeaturedFill =
+									visual.isActive ||
+									(resolvedActiveIndex === null && visual.isLatest && item.sgpa > 0);
+								const showInlineScore = item.heightPct >= 26;
+
+								return (
+									<button
+										key={item.name}
+										type="button"
+										className={`group relative flex h-full min-w-0 flex-1 cursor-pointer items-end overflow-hidden rounded-[12px] border border-slate-200/90 focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1 focus-visible:outline-none ${
+											chartData.length === 1 ? "max-w-[180px]" : ""
+										}`}
+										style={HATCH_TRACK_STYLE}
+										aria-label={`${item.semester} (${item.name}): SGPA ${item.sgpa.toFixed(2)}, CGPA ${item.cgpa.toFixed(2)}`}
+										aria-describedby={visual.isActive ? tooltipId : undefined}
+										onPointerDown={(e) => {
+											lastPointerTypeRef.current = e.pointerType;
+											isTouchFocusPendingRef.current = e.pointerType === "touch";
+										}}
+										onPointerCancel={() => {
+											lastPointerTypeRef.current = "mouse";
+											isTouchFocusPendingRef.current = false;
+										}}
+										onPointerEnter={(e) =>
+											setActiveIndex((prev) =>
+												reduceChartActiveIndex(prev, {
+													type: "pointerEnter",
+													index,
+													pointerType: e.pointerType,
+												}),
+											)
+										}
+										onClick={(e) => {
+											const isTouchTap = lastPointerTypeRef.current === "touch" && e.detail > 0;
+											lastPointerTypeRef.current = "mouse";
+											isTouchFocusPendingRef.current = false;
+											setActiveIndex((prev) =>
+												reduceChartActiveIndex(prev, {
+													type: "click",
+													index,
+													isTouchTap,
+												}),
+											);
+										}}
+										onFocus={() => {
+											const isTouch = isTouchFocusPendingRef.current;
+											isTouchFocusPendingRef.current = false;
+											setActiveIndex((prev) =>
+												reduceChartActiveIndex(prev, { type: "focus", index, isTouch }),
+											);
+										}}
+										onKeyDown={(e) => {
+											lastPointerTypeRef.current = "mouse";
+											isTouchFocusPendingRef.current = false;
+											if (e.key === "Escape") {
+												setActiveIndex((prev) => reduceChartActiveIndex(prev, { type: "escape" }));
 											}
-											onClick={(e) => {
-												const isTouchTap = lastPointerTypeRef.current === "touch" && e.detail > 0;
-												lastPointerTypeRef.current = "mouse";
-												isTouchFocusPendingRef.current = false;
-												setActiveIndex((prev) =>
-													reduceChartActiveIndex(prev, {
-														type: "click",
-														index,
-														isTouchTap,
-													}),
-												);
-											}}
-											onFocus={() => {
-												const isTouch = isTouchFocusPendingRef.current;
-												isTouchFocusPendingRef.current = false;
-												setActiveIndex((prev) =>
-													reduceChartActiveIndex(prev, { type: "focus", index, isTouch }),
-												);
-											}}
-											onKeyDown={(e) => {
-												lastPointerTypeRef.current = "mouse";
-												isTouchFocusPendingRef.current = false;
-												if (e.key === "Escape") {
-													setActiveIndex((prev) =>
-														reduceChartActiveIndex(prev, { type: "escape" }),
-													);
-												}
-											}}
-										>
+										}}
+									>
+										{item.heightPct > 0 ? (
 											<span
-												className={`group-focus-visible:ring-primary/40 block w-full max-w-[48px] rounded-t-[4px] transition-all duration-300 group-focus-visible:ring-2 group-focus-visible:ring-offset-1 ${
-													item.heightPct > 0 ? "border border-b-0" : "border-0"
+												className={`relative block w-full rounded-[10px] transition-[height,opacity,background-color] duration-300 ease-out ${
+													isFeaturedFill
+														? "bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] ring-1 ring-blue-600/20 ring-inset"
+														: visual.useFadedGradient
+															? "bg-slate-200/95 text-slate-600 ring-1 ring-slate-300/50 ring-inset"
+															: "bg-gradient-to-b from-blue-100 to-blue-200/90 text-blue-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ring-1 ring-blue-300/45 ring-inset"
 												}`}
 												style={{
 													height: `${item.heightPct}%`,
-													opacity: visual.opacity,
-													borderColor: visual.useFadedGradient ? "#cbd5e1" : "var(--primary)",
-													backgroundImage: visual.useFadedGradient
-														? "linear-gradient(180deg, rgba(226, 232, 240, 0.4) 0%, rgba(203, 213, 225, 0.2) 100%)"
-														: "linear-gradient(180deg, var(--primary) 0%, #1d4ed8 100%)",
+													opacity: isFeaturedFill || visual.isDimmed ? visual.opacity : 1,
 												}}
+											>
+												{showInlineScore && (
+													<span className="hidden px-2.5 pt-2 text-left text-xs font-semibold tracking-tight tabular-nums sm:block">
+														{item.sgpa.toFixed(2)}
+													</span>
+												)}
+											</span>
+										) : (
+											<span
+												className="block h-2.5 w-full rounded-[8px] bg-slate-200/85 ring-1 ring-slate-300/45 ring-inset"
+												style={{ opacity: visual.opacity }}
 											/>
-										</button>
-									);
-								})}
-							</div>
+										)}
+									</button>
+								);
+							})}
 						</div>
 					</div>
 
-					{/* Bottom Labels showing Semester numbers S1, S2, etc. and SGPA values */}
-					<div className="mt-2.5 flex w-full justify-between border-t border-slate-100/90 pt-2 select-none">
+					{/* Bottom Labels showing S1-S8 cleanly */}
+					<div className="mt-2.5 flex w-full gap-2 select-none sm:gap-3.5">
 						{chartData.map((item, index) => {
 							const visual = getBarPresentation(index, chartData.length, resolvedActiveIndex);
+							const showFooterScoreOnDesktop = item.heightPct < 26;
+							const isHighlightedLabel =
+								visual.isActive ||
+								(resolvedActiveIndex === null && visual.isLatest && item.sgpa > 0);
 
 							return (
 								<div
 									key={item.name}
-									className="flex flex-1 flex-col items-center justify-center px-[3px] text-center transition-all duration-300"
+									className={`flex min-w-0 flex-1 flex-col items-center justify-center text-center transition-opacity duration-300 ${
+										chartData.length === 1 ? "max-w-[180px]" : ""
+									}`}
 									style={{ opacity: visual.labelOpacity }}
 								>
 									<span
-										className={`text-[10px] font-bold ${visual.isLatest ? "text-primary" : "text-slate-400"}`}
+										className={`text-xs font-medium ${isHighlightedLabel ? "font-semibold text-blue-600" : "text-slate-500"}`}
 									>
 										{item.name}
 									</span>
 									<span
-										className={`mt-0.5 text-xs font-semibold ${visual.isLatest ? "text-primary font-bold" : "font-medium text-slate-600"}`}
+										className={`mt-0.5 text-[10px] font-medium tabular-nums ${
+											showFooterScoreOnDesktop ? "block" : "sm:hidden"
+										} ${isHighlightedLabel ? "text-blue-600" : "text-slate-400"}`}
 									>
 										{item.sgpa.toFixed(2)}
 									</span>

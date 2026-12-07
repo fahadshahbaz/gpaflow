@@ -100,8 +100,8 @@ describe("GPA trend chart model", () => {
 
 		assert.equal(dimmed.isActive, false);
 		assert.equal(dimmed.isDimmed, true);
-		assert.equal(dimmed.opacity, 0.25);
-		assert.equal(dimmed.labelOpacity, 0.3);
+		assert.equal(dimmed.opacity, 0.55);
+		assert.equal(dimmed.labelOpacity, 0.45);
 		assert.equal(dimmed.useFadedGradient, true);
 	});
 
@@ -180,7 +180,7 @@ describe("GPATrendChart component and zero-recharts dependency boundary", () => 
 		assert.doesNotMatch(html, /<path[^>]*d="[^"]*%/);
 	});
 
-	it("renders native SVG/HTML S1-S8 bars, connecting area path, and accessible labels without recharts", () => {
+	it("renders native HTML S1-S8 slotted hatched bars and accessible labels without recharts", () => {
 		const html = renderToStaticMarkup(
 			createElement(GPATrendChart, { semesters: eightSemesters, targetGpa: 3.8 }),
 		);
@@ -189,9 +189,10 @@ describe("GPATrendChart component and zero-recharts dependency boundary", () => 
 		for (let i = 1; i <= 8; i++) {
 			assert.match(html, new RegExp(`>S${i}<`));
 		}
+		assert.match(html, /repeating-linear-gradient/);
+		assert.match(html, /rounded-\[12px\]/);
 		assert.match(html, /Fall 2022 \(S1\): SGPA 3\.20, CGPA 3\.20/);
 		assert.match(html, /Spring 2026 \(S8\): SGPA 4\.00, CGPA /);
-		assert.match(html, /<svg[^>]*viewBox="0 0 1000 120"[^>]*>[\s\S]*<path d="M /);
 		assert.match(html, /<button[^>]*type="button"/);
 		assert.doesNotMatch(html, /recharts/i);
 	});
@@ -207,8 +208,8 @@ describe("GPATrendChart component and zero-recharts dependency boundary", () => 
 		assert.match(leftEdgeHtml, /SGPA:<\/span><span[^>]*>3\.20<\/span>/);
 		assert.match(leftEdgeHtml, /CGPA:<\/span><span[^>]*>3\.20<\/span>/);
 		assert.match(leftEdgeHtml, /opacity:1/);
-		assert.match(leftEdgeHtml, /opacity:0\.25/);
-		assert.match(leftEdgeHtml, /opacity:0\.3/);
+		assert.match(leftEdgeHtml, /opacity:0\.55/);
+		assert.match(leftEdgeHtml, /opacity:0\.45/);
 		assert.match(leftEdgeHtml, /animate-in fade-in/);
 		assert.doesNotMatch(leftEdgeHtml, /animate-fade-in/);
 		assert.match(leftEdgeHtml, /\bleft-0\b/);
