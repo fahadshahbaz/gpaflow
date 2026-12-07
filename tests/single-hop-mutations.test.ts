@@ -88,6 +88,7 @@ mock.module("next/navigation", {
 
 mock.module("next/cache", {
 	namedExports: {
+		io: async () => {},
 		cacheTag: () => {},
 		cacheLife: () => {},
 		updateTag: (tag: string) => {
