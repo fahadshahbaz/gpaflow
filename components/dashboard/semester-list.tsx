@@ -10,7 +10,7 @@ import {
 	Trash2,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -76,21 +76,45 @@ export function SemesterList({
 		subject: Subject;
 		semesterId: string;
 	} | null>(null);
-	const [activeSemesterNumber, setActiveSemesterNumber] = useState<number | null>(null);
+	const [expandedSemesters, setExpandedSemesters] = useState<number[]>(() => {
+		const latest = semesters[semesters.length - 1]?.semester_number;
+		return latest !== undefined ? [latest] : [];
+	});
+	const sectionRefs = useRef<Record<number, HTMLElement | null>>({});
+
+	function scrollSectionIfNeeded(semesterNumber: number, behavior: ScrollBehavior) {
+		const sectionEl = sectionRefs.current[semesterNumber];
+		if (!sectionEl) return;
+
+		const rect = sectionEl.getBoundingClientRect();
+		const topSafeMargin = 88;
+		const bottomSafeMargin = window.innerHeight - 16;
+
+		if (rect.top < topSafeMargin || rect.bottom > bottomSafeMargin) {
+			sectionEl.scrollIntoView({ behavior, block: "nearest" });
+		}
+	}
 
 	const toggleExpanded = (semesterNumber: number) => {
-		setActiveSemesterNumber((prev) => (prev === semesterNumber ? null : semesterNumber));
+		const willExpand = !expandedSemesters.includes(semesterNumber);
+		setExpandedSemesters((prev) =>
+			willExpand ? [...prev, semesterNumber] : prev.filter((num) => num !== semesterNumber),
+		);
+
+		if (willExpand && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			requestAnimationFrame(() => scrollSectionIfNeeded(semesterNumber, "auto"));
+		}
 	};
 
 	if (semesters.length === 0) {
 		return (
-			<div className="py-16 text-center">
-				<div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100">
-					<BookOpen className="h-7 w-7 text-gray-400" />
+			<div className="rounded-[12px] border border-slate-200/80 bg-white py-16 text-center">
+				<div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[10px] bg-slate-100 text-slate-400">
+					<BookOpen className="h-6 w-6" />
 				</div>
-				<h3 className="mb-1 text-lg font-medium text-gray-900">No semesters yet</h3>
-				<p className="mx-auto max-w-xs text-sm text-gray-500">
-					Start tracking your academic journey by adding your first semester
+				<h2 className="text-base font-medium text-slate-900">No semesters yet</h2>
+				<p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">
+					Start tracking your academic journey by adding your first semester.
 				</p>
 			</div>
 		);
@@ -100,110 +124,115 @@ export function SemesterList({
 		<>
 			<div className="space-y-3">
 				{semesters.map((semester, index) => {
-					const isCurrentExpanded = activeSemesterNumber === semester.semester_number;
+					const isCurrentExpanded = expandedSemesters.includes(semester.semester_number);
 					const isSemesterPending = semester.id.startsWith("optimistic-");
 
 					return (
-						<div
+						<section
 							key={semester.id}
-							className="t-acc card-skeuo mb-3 overflow-hidden rounded-2xl"
+							ref={(el) => {
+								sectionRefs.current[semester.semester_number] = el;
+							}}
+							className="t-acc scroll-mt-24 scroll-mb-6 overflow-hidden rounded-[12px] border border-slate-200/80 bg-white"
 							data-open={isCurrentExpanded}
 						>
-							{/* Accordion Trigger Header */}
-							<div
-								onClick={() => toggleExpanded(semester.semester_number)}
-								onKeyDown={(e) => {
-									if (e.key === "Enter" || e.key === " ") {
-										if (e.key === " ") e.preventDefault();
-										toggleExpanded(semester.semester_number);
-									}
-								}}
-								role="button"
-								tabIndex={0}
-								className="flex cursor-pointer items-center justify-between p-3 select-none sm:p-4"
-							>
-								<div className="flex items-center gap-2 sm:gap-3">
-									{/* Tactile Inset Number Circle */}
-									<div className="icon-skeuo-inset flex h-9 w-9 items-center justify-center rounded-xl">
-										<span className="text-xs font-bold text-gray-500">{index + 1}</span>
-									</div>
-									<div>
-										<h4 className="flex items-center gap-2 text-xs font-bold whitespace-nowrap text-gray-900 sm:text-sm">
-											<span>{semester.name}</span>
-											{isSemesterPending && (
-												<span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
-													Syncing…
+							{/* Semester Row Header */}
+							<div className="flex items-center justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-slate-50/60">
+								<button
+									type="button"
+									aria-expanded={isCurrentExpanded}
+									onClick={() => toggleExpanded(semester.semester_number)}
+									className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 text-left focus-visible:outline-none"
+								>
+									<div className="flex min-w-0 items-center gap-3">
+										<span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-slate-100 text-xs font-semibold text-slate-600 tabular-nums">
+											{index + 1}
+										</span>
+										<div className="min-w-0">
+											<div className="flex items-center gap-2">
+												<span className="truncate text-sm font-semibold text-slate-900">
+													{semester.name}
 												</span>
-											)}
-										</h4>
-										<p className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
-											{semester.year}
-										</p>
+												{isSemesterPending && (
+													<span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
+														Syncing…
+													</span>
+												)}
+											</div>
+											<p className="text-xs text-slate-400 tabular-nums">
+												{semester.year}
+												<span className="sm:hidden"> · {semester.total_credit_hours} CH</span>
+											</p>
+										</div>
 									</div>
-								</div>
 
-								<div className="flex items-center gap-1.5 sm:gap-3">
-									{/* Tactile Badges */}
-									<span className="icon-skeuo-raised rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-blue-600 sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-xs">
-										{semester.sgpa.toFixed(2)} SGPA
-									</span>
-									<span className="icon-skeuo-inset hidden rounded-xl px-2.5 py-1.5 text-xs font-medium text-gray-500 sm:inline">
-										{semester.total_credit_hours} Credits
-									</span>
+									<div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+										<span className="hidden text-xs font-medium text-slate-500 tabular-nums sm:inline">
+											{semester.total_credit_hours} Credits
+										</span>
+										<span className="rounded-[8px] border border-blue-200/80 bg-blue-50/70 px-2.5 py-1 text-xs font-semibold text-blue-700 tabular-nums">
+											{semester.sgpa.toFixed(2)} SGPA
+										</span>
+										<ChevronDown
+											aria-hidden="true"
+											className="t-acc-chevron h-4 w-4 text-slate-400"
+										/>
+									</div>
+								</button>
 
-									{/* Options Dropdown */}
-									{!isSemesterPending && (
-										<DropdownMenu>
-											<DropdownMenuTrigger asChild>
-												<button
-													type="button"
-													className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:bg-slate-200/50"
-													aria-label="More options"
-													onClick={(e) => e.stopPropagation()}
-												>
-													<MoreVertical className="h-4 w-4" />
-												</button>
-											</DropdownMenuTrigger>
-											<DropdownMenuContent
-												align="end"
-												className="z-50 min-w-[140px] rounded-xl border-gray-200 bg-white shadow-lg"
+								{/* Semester Edit / Delete Menu */}
+								{!isSemesterPending && (
+									<DropdownMenu>
+										<DropdownMenuTrigger asChild>
+											<button
+												type="button"
+												className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+												aria-label={`More options for ${semester.name}`}
 											>
-												<DropdownMenuItem
-													onClick={(e) => {
-														e.stopPropagation();
-														setEditingSemester(semester);
-													}}
-													className="cursor-pointer rounded-lg text-sm"
-												>
-													<Pencil className="mr-2 h-4 w-4 text-gray-400" />
-													Edit
-												</DropdownMenuItem>
-												<DropdownMenuItem
-													variant="destructive"
-													onClick={(e) => {
-														e.stopPropagation();
-														setDeletingSemester(semester);
-													}}
-													className="cursor-pointer rounded-lg text-sm"
-												>
-													<Trash2 className="mr-2 h-4 w-4" />
-													Delete
-												</DropdownMenuItem>
-											</DropdownMenuContent>
-										</DropdownMenu>
-									)}
-
-									{/* Expand/Collapse Chevron Indicator */}
-									<ChevronDown className="t-acc-chevron h-4.5 w-4.5 text-gray-400" />
-								</div>
+												<MoreVertical className="h-4 w-4" />
+											</button>
+										</DropdownMenuTrigger>
+										<DropdownMenuContent
+											align="end"
+											className="z-50 min-w-[140px] rounded-[10px] border border-slate-200 bg-white p-1 shadow-lg"
+										>
+											<DropdownMenuItem
+												onClick={() => setEditingSemester(semester)}
+												className="cursor-pointer rounded-[8px] text-sm"
+											>
+												<Pencil className="mr-2 h-4 w-4 text-slate-400" />
+												Edit
+											</DropdownMenuItem>
+											<DropdownMenuItem
+												variant="destructive"
+												onClick={() => setDeletingSemester(semester)}
+												className="cursor-pointer rounded-[8px] text-sm"
+											>
+												<Trash2 className="mr-2 h-4 w-4" />
+												Delete
+											</DropdownMenuItem>
+										</DropdownMenuContent>
+									</DropdownMenu>
+								)}
 							</div>
 
-							{/* Collapsible Panel Body */}
-							<div className="t-acc-panel">
-								<div className="t-acc-panel-inner space-y-2.5 border-t border-slate-100/90 bg-slate-50/20 p-4">
+							{/* Expandable Subjects Panel */}
+							<div
+								className="t-acc-panel"
+								onTransitionEnd={(e) => {
+									if (
+										e.target === e.currentTarget &&
+										e.propertyName === "grid-template-rows" &&
+										isCurrentExpanded
+									) {
+										scrollSectionIfNeeded(semester.semester_number, "smooth");
+									}
+								}}
+							>
+								<div className="t-acc-panel-inner border-t border-slate-200/70 bg-white">
 									{semester.subjects.length === 0 ? (
-										<div className="border-slate-150 rounded-xl border bg-white py-8 text-center shadow-[0_2px_8px_rgba(15,23,42,0.01)]">
-											<p className="mb-3 text-sm text-gray-500">
+										<div className="px-4 py-8 text-center">
+											<p className="mb-3 text-sm text-slate-500">
 												No subjects added to this semester yet
 											</p>
 											{!isSemesterPending && (
@@ -213,7 +242,7 @@ export function SemesterList({
 													onClick={() =>
 														setAddingSubjectSemester({ id: semester.id, name: semester.name })
 													}
-													className="text-primary hover:text-primary-700 hover:bg-primary-50 h-8 text-xs font-bold"
+													className="h-8 cursor-pointer rounded-[8px] px-3 text-xs font-semibold text-blue-600 hover:bg-blue-50 hover:text-blue-700"
 												>
 													Add subject
 													<ChevronRight className="ml-1 h-3.5 w-3.5" />
@@ -221,98 +250,120 @@ export function SemesterList({
 											)}
 										</div>
 									) : (
-										<div className="space-y-2">
-											{semester.subjects.map((subject) => {
-												const isSubjectPending = subject.id.startsWith("optimistic-");
+										<>
+											<div className="w-full overflow-x-auto">
+												<table className="w-full border-collapse text-left text-xs">
+													<thead>
+														<tr className="border-b border-slate-100 bg-slate-50/70 font-semibold text-slate-500">
+															<th className="px-3 py-2.5 sm:px-4">Subject</th>
+															<th className="hidden px-3 py-2.5 sm:table-cell sm:px-4">Marks</th>
+															<th className="hidden px-3 py-2.5 sm:table-cell sm:px-4">Credits</th>
+															<th className="px-2 py-2.5 sm:px-4">Grade</th>
+															<th className="px-2 py-2.5 sm:px-4">GP</th>
+															<th className="py-2.5 pr-3 pl-2 text-right sm:px-4">
+																<span className="sr-only">Actions</span>
+															</th>
+														</tr>
+													</thead>
+													<tbody className="divide-y divide-slate-100 text-slate-700">
+														{semester.subjects.map((subject) => {
+															const isSubjectPending = subject.id.startsWith("optimistic-");
+															const resolvedTotalMarks =
+																subject.total_marks ??
+																(university === "gcwuf" ? subject.credit_hours * 20 : 100);
 
-												return (
-													<div
-														key={subject.id}
-														className="group/subject flex items-center justify-between rounded-xl border border-slate-200/50 bg-slate-50/50 px-4 py-3 text-sm shadow-[inset_0_1px_0_#ffffff] transition-colors hover:bg-slate-50"
+															return (
+																<tr key={subject.id} className="hover:bg-slate-50/60">
+																	<td className="px-3 py-2.5 font-medium text-slate-900 sm:px-4">
+																		<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+																			<span className="min-w-0 break-words">{subject.name}</span>
+																			{isSubjectPending && (
+																				<span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
+																					Syncing…
+																				</span>
+																			)}
+																		</div>
+																		<div className="mt-0.5 text-[11px] font-normal text-slate-400 tabular-nums sm:hidden">
+																			{subject.obtained_marks}/{resolvedTotalMarks} ·{" "}
+																			{subject.credit_hours} CH
+																		</div>
+																	</td>
+																	<td className="hidden px-3 py-2.5 whitespace-nowrap text-slate-500 tabular-nums sm:table-cell sm:px-4">
+																		{subject.obtained_marks} / {resolvedTotalMarks}
+																	</td>
+																	<td className="hidden px-3 py-2.5 whitespace-nowrap text-slate-500 tabular-nums sm:table-cell sm:px-4">
+																		{subject.credit_hours} CH
+																	</td>
+																	<td className="px-2 py-2.5 sm:px-4">
+																		<span className="inline-flex min-w-7 items-center justify-center rounded-[6px] border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-800">
+																			{subject.letter_grade}
+																		</span>
+																	</td>
+																	<td className="px-2 py-2.5 font-mono text-slate-700 tabular-nums sm:px-4">
+																		{subject.grade_point.toFixed(2)}
+																	</td>
+																	<td className="py-2.5 pr-3 pl-2 text-right sm:px-4">
+																		{!isSubjectPending && (
+																			<div className="inline-flex items-center gap-1">
+																				<button
+																					type="button"
+																					onClick={() =>
+																						setEditingSubject({
+																							subject,
+																							semesterId: semester.id,
+																						})
+																					}
+																					aria-label={`Edit ${subject.name}`}
+																					className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+																				>
+																					<Pencil className="h-3.5 w-3.5" />
+																				</button>
+																				<button
+																					type="button"
+																					onClick={() =>
+																						setDeletingSubject({
+																							subject,
+																							semesterId: semester.id,
+																						})
+																					}
+																					aria-label={`Delete ${subject.name}`}
+																					className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+																				>
+																					<Trash2 className="h-3.5 w-3.5" />
+																				</button>
+																			</div>
+																		)}
+																	</td>
+																</tr>
+															);
+														})}
+													</tbody>
+												</table>
+											</div>
+
+											<div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/40 px-4 py-2.5">
+												<span className="text-xs text-slate-400 tabular-nums">
+													{semester.subjects.length} subject
+													{semester.subjects.length === 1 ? "" : "s"}
+												</span>
+												{!isSemesterPending && (
+													<button
+														type="button"
+														onClick={() =>
+															setAddingSubjectSemester({ id: semester.id, name: semester.name })
+														}
+														className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700"
 													>
-														<span className="flex flex-1 items-center gap-2 truncate font-semibold text-gray-700">
-															<span className="truncate">{subject.name}</span>
-															{isSubjectPending && (
-																<span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
-																	Syncing…
-																</span>
-															)}
-														</span>
-														<div className="flex items-center gap-3">
-															<span className="icon-skeuo-raised text-blue-650 rounded-lg px-2.5 py-1 text-xs font-extrabold">
-																{subject.letter_grade}
-															</span>
-															<span className="text-xs font-bold tracking-wider text-gray-400 uppercase">
-																{subject.credit_hours} CH
-															</span>
-															{!isSubjectPending && (
-																<DropdownMenu>
-																	<DropdownMenuTrigger asChild>
-																		<button
-																			type="button"
-																			className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-gray-400 opacity-0 transition-opacity group-hover/subject:opacity-100 hover:bg-gray-200"
-																			aria-label="Subject options"
-																			onClick={(e) => e.stopPropagation()}
-																		>
-																			<MoreVertical className="h-3.5 w-3.5" />
-																		</button>
-																	</DropdownMenuTrigger>
-																	<DropdownMenuContent
-																		align="end"
-																		className="z-50 min-w-[110px] rounded-xl border-gray-200 bg-white shadow-lg"
-																	>
-																		<DropdownMenuItem
-																			onClick={(e) => {
-																				e.stopPropagation();
-																				setEditingSubject({
-																					subject,
-																					semesterId: semester.id,
-																				});
-																			}}
-																			className="cursor-pointer rounded-lg text-xs"
-																		>
-																			<Pencil className="mr-2 h-3.5 w-3.5 text-gray-400" />
-																			Edit
-																		</DropdownMenuItem>
-																		<DropdownMenuItem
-																			variant="destructive"
-																			onClick={(e) => {
-																				e.stopPropagation();
-																				setDeletingSubject({
-																					subject,
-																					semesterId: semester.id,
-																				});
-																			}}
-																			className="cursor-pointer rounded-lg text-xs"
-																		>
-																			<Trash2 className="mr-2 h-3.5 w-3.5" />
-																			Delete
-																		</DropdownMenuItem>
-																	</DropdownMenuContent>
-																</DropdownMenu>
-															)}
-														</div>
-													</div>
-												);
-											})}
-
-											{!isSemesterPending && (
-												<button
-													type="button"
-													onClick={() =>
-														setAddingSubjectSemester({ id: semester.id, name: semester.name })
-													}
-													className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl border border-dashed border-slate-200 py-2.5 text-xs font-bold text-slate-500 transition-colors duration-200 ease-out hover:border-blue-400/50 hover:bg-blue-50/20 hover:text-blue-600"
-												>
-													<Plus className="h-3.5 w-3.5" />
-													Add Subject
-												</button>
-											)}
-										</div>
+														<Plus className="h-3.5 w-3.5" />
+														Add Subject
+													</button>
+												)}
+											</div>
+										</>
 									)}
 								</div>
 							</div>
-						</div>
+						</section>
 					);
 				})}
 			</div>
