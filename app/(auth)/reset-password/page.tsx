@@ -20,7 +20,7 @@ export default function ResetPasswordPage() {
 			</div>
 
 			{state.error && (
-				<div className="animate-in fade-in slide-in-from-top-1 rounded-xl border border-rose-100 bg-rose-50 p-3.5 text-xs font-medium text-rose-600 duration-200">
+				<div className="animate-in fade-in slide-in-from-top-1 rounded-[10px] border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-700 duration-200">
 					{state.error}
 				</div>
 			)}
@@ -42,7 +42,7 @@ export default function ResetPasswordPage() {
 							type={showPass ? "text" : "password"}
 							required
 							minLength={6}
-							className="block w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-11 pl-4 text-sm text-gray-900 placeholder-slate-400 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.06)] transition-colors duration-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/10 focus:outline-none"
+							className="block h-10 w-full rounded-[10px] border border-slate-200/90 bg-white pr-11 pl-3.5 text-sm text-gray-900 transition-colors duration-150 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none"
 							placeholder="Minimum 6 characters"
 						/>
 						<button
@@ -70,7 +70,7 @@ export default function ResetPasswordPage() {
 							type={showConf ? "text" : "password"}
 							required
 							minLength={6}
-							className="block w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-11 pl-4 text-sm text-gray-900 placeholder-slate-400 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.06)] transition-colors duration-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/10 focus:outline-none"
+							className="block h-10 w-full rounded-[10px] border border-slate-200/90 bg-white pr-11 pl-3.5 text-sm text-gray-900 transition-colors duration-150 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none"
 							placeholder="Re-enter new password"
 						/>
 						<button
@@ -87,7 +87,7 @@ export default function ResetPasswordPage() {
 				<button
 					type="submit"
 					disabled={pending}
-					className="hover:from-blue-450 hover:to-blue-550 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-blue-400/30 bg-gradient-to-b from-blue-500 to-blue-600 py-3 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_3px_8px_rgba(59,130,246,0.25)] transition-[transform,colors] duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+					className="btn-skeuo-primary flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
 				>
 					{pending ? (
 						<>

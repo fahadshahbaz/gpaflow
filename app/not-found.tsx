@@ -27,7 +27,7 @@ export default function NotFound() {
 					type="button"
 					onClick={() => router.back()}
 					variant="skeuoPrimary"
-					className="h-11 cursor-pointer rounded-xl px-6"
+					className="h-10 cursor-pointer rounded-[10px] px-5"
 				>
 					<ArrowLeft className="h-4 w-4" />
 					Go back

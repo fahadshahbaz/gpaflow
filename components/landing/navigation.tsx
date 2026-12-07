@@ -14,10 +14,10 @@ export function Navigation() {
 		<header className="fixed top-4 right-0 left-0 z-50 px-4 sm:px-6">
 			<div
 				className={cn(
-					"t-acc max-w-md sm:max-w-3xl mx-auto bg-white border border-slate-200/50 rounded-2xl px-4 py-2 overflow-hidden transition-[box-shadow,translate,transform] duration-300 ease-out",
+					"t-acc max-w-md sm:max-w-3xl mx-auto bg-white border border-slate-200/80 rounded-[14px] px-4 py-2 overflow-hidden transition-[box-shadow,translate,transform] duration-300 ease-out",
 					isOpen
-						? "shadow-[0_24px_48px_-12px_rgba(15,23,42,0.15),0_12px_24px_-8px_rgba(15,23,42,0.1),inset_0_1px_0_#ffffff] translate-y-1"
-						: "shadow-[0_8px_30px_rgba(15,23,42,0.03),inset_0_1px_0_#ffffff]",
+						? "shadow-[0_16px_36px_-10px_rgba(15,23,42,0.12),0_4px_12px_-4px_rgba(15,23,42,0.06)] translate-y-1"
+						: "shadow-[0_1px_3px_rgba(15,23,42,0.04)]",
 				)}
 				data-open={isOpen}
 			>
@@ -42,7 +42,7 @@ export function Navigation() {
 						<Button
 							asChild
 							variant="skeuoPrimary"
-							className="h-auto cursor-pointer rounded-lg px-5 py-3 text-xs font-bold"
+							className="h-9 cursor-pointer rounded-[10px] px-4 text-xs font-bold"
 						>
 							<Link href="/signup">Get Started</Link>
 						</Button>
@@ -51,7 +51,7 @@ export function Navigation() {
 					<button
 						type="button"
 						onClick={() => setIsOpen(!isOpen)}
-						className="t-acc-head flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-slate-600 transition-all duration-200 hover:bg-slate-100/50 hover:text-slate-900 active:scale-90 sm:hidden"
+						className="t-acc-head flex h-9 w-9 cursor-pointer items-center justify-center rounded-[10px] text-slate-600 transition-all duration-150 hover:bg-slate-100/70 hover:text-slate-900 active:scale-95 sm:hidden"
 						aria-expanded={isOpen}
 						aria-label="Toggle navigation menu"
 					>
@@ -73,7 +73,7 @@ export function Navigation() {
 							<Link
 								href="/supported-universities"
 								onClick={() => setIsOpen(false)}
-								className="block rounded-xl py-2 text-center text-sm font-bold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900"
+								className="block rounded-[10px] py-2 text-center text-sm font-bold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900"
 							>
 								Supported Universities
 							</Link>
@@ -81,14 +81,14 @@ export function Navigation() {
 								<Link
 									href="/login"
 									onClick={() => setIsOpen(false)}
-									className="flex-1 rounded-xl py-2.5 text-center text-sm font-bold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900"
+									className="flex-1 rounded-[10px] py-2.5 text-center text-sm font-bold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900"
 								>
 									Log in
 								</Link>
 								<Button
 									asChild
 									variant="skeuoPrimary"
-									className="h-10 flex-1 cursor-pointer rounded-lg font-bold"
+									className="h-10 flex-1 cursor-pointer rounded-[10px] font-bold"
 								>
 									<Link href="/signup" onClick={() => setIsOpen(false)}>
 										Get Started

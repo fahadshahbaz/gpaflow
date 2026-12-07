@@ -23,14 +23,14 @@ export function Hero() {
 					<div className="flex w-full flex-col items-center gap-3.5 sm:w-auto sm:flex-row">
 						<Link
 							href="/signup"
-							className="btn-skeuo-primary group flex h-12 w-full max-w-70 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold sm:w-auto"
+							className="btn-skeuo-primary group flex h-11 w-full max-w-70 items-center justify-center gap-2 rounded-[10px] px-6 text-sm font-bold sm:w-auto"
 						>
 							Start Tracking
 							<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
 						</Link>
 						<Link
 							href="/login"
-							className="btn-skeuo-white flex h-12 w-full max-w-70 items-center justify-center rounded-xl px-6 text-sm font-bold text-slate-700 sm:w-auto"
+							className="btn-skeuo-white flex h-11 w-full max-w-70 items-center justify-center rounded-[10px] px-6 text-sm font-bold text-slate-700 sm:w-auto"
 						>
 							View Dashboard
 						</Link>

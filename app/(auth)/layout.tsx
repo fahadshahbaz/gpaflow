@@ -16,7 +16,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 			{/* Right Column - Premium Academic Dashboard Mockup */}
 			<div className="relative hidden min-h-screen w-1/2 items-center justify-center overflow-hidden bg-slate-50 p-6 lg:flex">
 				{/* Vibrant Royal Blue/Sky Blue Main Panel */}
-				<div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[2.5rem] bg-linear-to-br from-blue-700 via-blue-600 to-sky-600 p-12 text-white shadow-[inset_0_4px_12px_rgba(255,255,255,0.22),inset_0_-4px_12px_rgba(0,0,0,0.3),0_20px_50px_rgba(29,78,216,0.15)]">
+				<div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[20px] bg-linear-to-br from-blue-700 via-blue-600 to-sky-600 p-12 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_32px_-12px_rgba(29,78,216,0.28)]">
 					{/* Glowing decorative nodes */}
 					<div className="pointer-events-none absolute inset-0 opacity-15">
 						<div className="absolute top-[-10%] left-[-10%] h-[70%] w-[70%] rounded-full bg-white blur-[120px]" />

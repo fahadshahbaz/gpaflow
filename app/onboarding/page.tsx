@@ -61,32 +61,32 @@ export default function OnboardingPage() {
 				</div>
 
 				{error && (
-					<div className="rounded-lg border border-red-100 bg-red-50 p-3 text-center text-sm text-red-600">
+					<div className="rounded-[10px] border border-red-200 bg-red-50 p-3 text-center text-sm text-red-700">
 						{error}
 					</div>
 				)}
 
-				<div className="grid gap-4">
+				<div className="grid gap-3">
 					{universityOptions.map((uni) => (
 						<button
 							key={uni.name}
 							type="button"
 							disabled={!uni.available}
 							onClick={() => uni.id && setSelected(uni.id)}
-							className={`relative rounded-2xl border-2 p-6 text-left transition-all ${
+							className={`relative rounded-[12px] border p-5 text-left transition-all ${
 								uni.available
 									? selected === uni.id
-										? "card-shadow border-blue-500 bg-blue-50/50"
-										: "border-gray-200 bg-white hover:border-gray-300 hover:shadow-md"
-									: "cursor-not-allowed border-gray-100 bg-gray-50 opacity-60"
-							} `}
+										? "border-blue-500 bg-blue-50/50 shadow-[0_1px_2px_rgba(37,99,235,0.08)]"
+										: "border-slate-200/90 bg-white hover:border-slate-300"
+									: "cursor-not-allowed border-slate-100 bg-slate-50 opacity-60"
+							}`}
 						>
 							<div className="flex items-start justify-between">
 								<div>
 									<h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
 										{uni.name}
 										{uni.id?.startsWith("gcuf_") && (
-											<span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600">
+											<span className="rounded-[6px] border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600">
 												Undergrad Only
 											</span>
 										)}
@@ -126,7 +126,7 @@ export default function OnboardingPage() {
 					type="button"
 					onClick={handleContinue}
 					disabled={!selected || loading}
-					className="w-full rounded-xl bg-blue-500 px-4 py-3 font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+					className="btn-skeuo-primary flex h-10 w-full cursor-pointer items-center justify-center rounded-[10px] px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
 				>
 					{loading ? "Setting up..." : "Continue to Dashboard"}
 				</button>
