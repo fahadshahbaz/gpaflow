@@ -40,7 +40,7 @@ export default async function SupportedUniversitiesPage() {
 									<h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
 										{uni.name}
 										{uni.isNew ? (
-											<span className="rounded-md border border-blue-100 bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-blue-600 uppercase">
+											<span className="rounded-[6px] border border-blue-200/80 bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-blue-600 uppercase">
 												New
 											</span>
 										) : null}
@@ -52,19 +52,19 @@ export default async function SupportedUniversitiesPage() {
 							<div className="space-y-6 border-t border-slate-100/90 bg-slate-50/20 p-4 sm:p-6">
 								{/* Rules Grid */}
 								<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-									<div className="rounded-xl border border-slate-100 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+									<div className="rounded-[10px] border border-slate-200/80 bg-white p-4">
 										<span className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
 											Passing Mark
 										</span>
 										<span className="text-sm font-medium text-slate-800">{uni.passMark}</span>
 									</div>
-									<div className="rounded-xl border border-slate-100 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+									<div className="rounded-[10px] border border-slate-200/80 bg-white p-4">
 										<span className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
 											Rounding Policy
 										</span>
 										<span className="text-sm font-medium text-slate-800">{uni.rounding}</span>
 									</div>
-									<div className="rounded-xl border border-slate-100 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+									<div className="rounded-[10px] border border-slate-200/80 bg-white p-4">
 										<span className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
 											Engine Strategy
 										</span>
@@ -77,7 +77,7 @@ export default async function SupportedUniversitiesPage() {
 									<span className="block pl-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
 										Grade Point Equivalents
 									</span>
-									<div className="overflow-x-auto rounded-xl border border-slate-100 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+									<div className="overflow-x-auto rounded-[12px] border border-slate-200/80 bg-white">
 										<table className="w-full border-collapse text-left text-xs">
 											<thead>
 												<tr className="border-b border-slate-100 bg-slate-50 font-semibold tracking-wider text-slate-400 uppercase">

@@ -12,9 +12,9 @@ export default function SettingsLoading() {
 
 				{/* Tab Bar Skeleton */}
 				<div className="mt-5 mb-8 flex gap-2">
-					<Skeleton className="h-9 w-20 rounded-lg" />
-					<Skeleton className="h-9 w-24 rounded-lg" />
-					<Skeleton className="h-9 w-28 rounded-lg" />
+					<Skeleton className="h-9 w-20 rounded-[8px]" />
+					<Skeleton className="h-9 w-24 rounded-[8px]" />
+					<Skeleton className="h-9 w-28 rounded-[8px]" />
 				</div>
 
 				{/* Section Header Skeleton */}

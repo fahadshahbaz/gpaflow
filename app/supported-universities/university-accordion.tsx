@@ -51,7 +51,7 @@ export function UniversityAccordionItem({
 	return (
 		<article
 			data-open={isOpen ? "true" : "false"}
-			className="t-acc t-stagger-item card-skeuo mb-3 overflow-hidden rounded-2xl"
+			className="t-acc t-stagger-item card-skeuo mb-3 overflow-hidden rounded-[12px]"
 			style={{ animationDelay: `${index * 40}ms` }}
 		>
 			<div
@@ -65,7 +65,7 @@ export function UniversityAccordionItem({
 				role="button"
 				tabIndex={0}
 				aria-expanded={isOpen}
-				className="flex cursor-pointer items-center justify-between rounded-t-2xl p-4 select-none focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none sm:p-5"
+				className="flex cursor-pointer items-center justify-between rounded-t-[12px] p-4 select-none focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none sm:p-5"
 			>
 				{header}
 				<ChevronDown className="t-acc-chevron h-4.5 w-4.5 text-gray-400" />

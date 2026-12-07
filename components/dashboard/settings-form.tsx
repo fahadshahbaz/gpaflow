@@ -97,7 +97,7 @@ export function SettingsForm({
 							type="button"
 							onClick={() => scrollTabsBy(-140)}
 							aria-label="Scroll tabs left"
-							className="pointer-events-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none"
+							className="pointer-events-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none"
 						>
 							<ChevronLeft className="h-4 w-4" />
 						</button>
@@ -132,7 +132,7 @@ export function SettingsForm({
 								}}
 								onKeyDown={(e) => handleTabKeyDown(e, index)}
 								className={cn(
-									"shrink-0 cursor-pointer rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none",
+									"shrink-0 cursor-pointer rounded-[8px] px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none",
 									isActive
 										? "bg-slate-200/75 text-slate-900"
 										: "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
@@ -150,7 +150,7 @@ export function SettingsForm({
 							type="button"
 							onClick={() => scrollTabsBy(140)}
 							aria-label="Scroll tabs right"
-							className="pointer-events-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none"
+							className="pointer-events-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none"
 						>
 							<ChevronRight className="h-4 w-4" />
 						</button>
