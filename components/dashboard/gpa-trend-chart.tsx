@@ -60,7 +60,7 @@ export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrend
 								className="animate-in fade-in pointer-events-none absolute inset-x-0 bottom-[calc(100%+6px)] z-20 duration-150 select-none"
 							>
 								<div
-									className={`absolute bottom-0 flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-[11px] font-medium whitespace-nowrap text-slate-100 shadow-[0_8px_20px_rgba(15,23,42,0.2)] ${
+									className={`absolute bottom-0 flex items-center gap-2 rounded-[10px] border border-slate-200/90 bg-slate-50 px-3 py-1 text-[11px] font-medium whitespace-nowrap text-slate-700 shadow-[inset_0_1px_0_#ffffff,0_4px_12px_-2px_rgba(15,23,42,0.08)] ${
 										tooltipPlacement.align === "left"
 											? "left-0"
 											: tooltipPlacement.align === "right"
@@ -73,16 +73,18 @@ export function GPATrendChart({ semesters, defaultActiveIndex = null }: GPATrend
 											: undefined
 									}
 								>
-									<span className="font-bold text-white">{activePoint.semester}</span>
-									<span className="h-3 w-[1px] bg-slate-700" />
+									<span className="font-semibold text-slate-800">{activePoint.semester}</span>
+									<span className="h-3 w-[1px] bg-slate-200" />
 									<span className="flex items-center gap-1">
-										<span className="font-normal text-slate-400">SGPA:</span>
-										<span className="font-semibold text-white">{activePoint.sgpa.toFixed(2)}</span>
+										<span className="font-normal text-slate-500">SGPA:</span>
+										<span className="font-semibold text-blue-600 tabular-nums">
+											{activePoint.sgpa.toFixed(2)}
+										</span>
 									</span>
-									<span className="h-3 w-[1px] bg-slate-700" />
+									<span className="h-3 w-[1px] bg-slate-200" />
 									<span className="flex items-center gap-1">
-										<span className="font-normal text-slate-400">CGPA:</span>
-										<span className="font-semibold text-slate-200">
+										<span className="font-normal text-slate-500">CGPA:</span>
+										<span className="font-semibold text-slate-800 tabular-nums">
 											{activePoint.cgpa.toFixed(2)}
 										</span>
 									</span>
