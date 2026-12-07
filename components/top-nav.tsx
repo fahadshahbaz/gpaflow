@@ -200,7 +200,6 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 										<Link
 											key={item.href}
 											href={item.href}
-											prefetch={true}
 											role="tab"
 											aria-selected={isActive}
 											className={cn(
@@ -254,7 +253,6 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 											<div className="space-y-0.5 p-1.5">
 												<Link
 													href="/dashboard/settings"
-													prefetch={true}
 													onClick={closeDropdown}
 													className="group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-normal text-slate-600 transition-colors duration-200 ease-out hover:bg-slate-50 hover:text-slate-800"
 												>
@@ -304,7 +302,6 @@ export function TopNav({ userName, userEmail }: TopNavProps) {
 										<Link
 											key={item.href}
 											href={item.href}
-											prefetch={true}
 											onClick={() => setIsMobileOpen(false)}
 											className={cn(
 												"group flex items-center gap-3 px-3.5 py-2.5 text-sm font-normal rounded-xl transition-colors duration-200 ease-out mx-0.5",

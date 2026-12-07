@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ActivityDots } from "@/components/dashboard/activity-dots";
@@ -10,14 +11,45 @@ import { SettingsForm } from "@/components/dashboard/settings-form";
 import { StatsCards } from "@/components/dashboard/stats-cards";
 import { TopNav } from "@/components/top-nav";
 import { resolveUniversitySlug } from "@/lib/grading";
-import { getClaims, getUser } from "@/lib/supabase/auth";
-import { getDashboardStats, getSemesters } from "@/lib/supabase/queries";
+import { getUserDataCacheTag, PRIVATE_DASHBOARD_CACHE_LIFE } from "@/lib/supabase/cache-tags";
+import { computeDashboardStats, getDashboardStats, getSemesters } from "@/lib/supabase/queries";
+import { getPrivateClaims } from "@/lib/supabase/session";
+
+async function requireOnboardedClaims() {
+	const claims = await getPrivateClaims();
+
+	if (!claims?.sub) {
+		redirect("/login");
+	}
+
+	if (!claims.user_metadata?.university) {
+		redirect("/onboarding");
+	}
+
+	return claims as typeof claims & {
+		sub: string;
+		user_metadata: NonNullable<typeof claims.user_metadata>;
+	};
+}
 
 export async function DashboardGraduationBanner() {
-	const claims = await getClaims();
+	"use cache: private";
+	cacheLife(PRIVATE_DASHBOARD_CACHE_LIFE);
+
+	const cookieStore = await cookies();
+	const isDismissed = cookieStore
+		.getAll()
+		.some((cookie) => cookie.name === "graduation-banner-dismissed" && cookie.value === "true");
+	if (isDismissed) {
+		return null;
+	}
+
+	const claims = await getPrivateClaims();
 	if (!claims?.sub || !claims.user_metadata?.university) {
 		return null;
 	}
+
+	cacheTag(getUserDataCacheTag(claims.sub));
 
 	const userName = claims.user_metadata?.name || claims.email?.split("@")[0] || "User";
 	const userTargetGpa =
@@ -29,51 +61,33 @@ export async function DashboardGraduationBanner() {
 		return null;
 	}
 
-	const cookieStore = await cookies();
-	const isDismissed = cookieStore
-		.getAll()
-		.some((cookie) => cookie.name === "graduation-banner-dismissed" && cookie.value === "true");
-	if (isDismissed) {
-		return null;
-	}
-
 	return <GraduationBanner userName={userName} cgpa={stats.cgpa} />;
 }
 
 export async function DashboardTopNav() {
-	const claims = await getClaims();
+	"use cache: private";
+	cacheLife(PRIVATE_DASHBOARD_CACHE_LIFE);
 
-	if (!claims?.sub) {
-		redirect("/login");
-	}
-
-	if (!claims.user_metadata?.university) {
-		redirect("/onboarding");
-	}
+	const claims = await requireOnboardedClaims();
+	cacheTag(getUserDataCacheTag(claims.sub));
 
 	const userName = claims.user_metadata?.name || claims.email?.split("@")[0] || "User";
 	return <TopNav userName={userName} userEmail={claims.email} />;
 }
 
 export async function DashboardOverviewContent() {
-	const claims = await getClaims();
+	"use cache: private";
+	cacheLife(PRIVATE_DASHBOARD_CACHE_LIFE);
 
-	if (!claims?.sub) {
-		redirect("/login");
-	}
-
-	if (!claims.user_metadata?.university) {
-		redirect("/onboarding");
-	}
+	const claims = await requireOnboardedClaims();
+	cacheTag(getUserDataCacheTag(claims.sub));
 
 	const userTargetGpa =
 		typeof claims.user_metadata?.target_gpa === "number" ? claims.user_metadata.target_gpa : 3.5;
 	const university = resolveUniversitySlug(claims.user_metadata.university);
 
-	const [stats, semesters] = await Promise.all([
-		getDashboardStats(claims.sub, userTargetGpa, university),
-		getSemesters(claims.sub, university),
-	]);
+	const semesters = await getSemesters(claims.sub, university);
+	const stats = computeDashboardStats(semesters, university, userTargetGpa);
 
 	const userName = claims.user_metadata?.name || claims.email?.split("@")[0] || "User";
 
@@ -122,15 +136,11 @@ export async function DashboardOverviewContent() {
 }
 
 export async function SemestersContent() {
-	const claims = await getClaims();
+	"use cache: private";
+	cacheLife(PRIVATE_DASHBOARD_CACHE_LIFE);
 
-	if (!claims?.sub) {
-		redirect("/login");
-	}
-
-	if (!claims.user_metadata?.university) {
-		redirect("/onboarding");
-	}
+	const claims = await requireOnboardedClaims();
+	cacheTag(getUserDataCacheTag(claims.sub));
 
 	const university = resolveUniversitySlug(claims.user_metadata.university);
 	const semesters = await getSemesters(claims.sub, university);
@@ -139,14 +149,19 @@ export async function SemestersContent() {
 }
 
 export async function SettingsContent() {
-	const user = await getUser();
+	"use cache: private";
+	cacheLife(PRIVATE_DASHBOARD_CACHE_LIFE);
 
-	if (!user) {
+	const claims = await getPrivateClaims();
+
+	if (!claims?.sub) {
 		redirect("/login");
 	}
 
-	const initialName = user.user_metadata?.name || "";
-	const initialEmail = user.email || "";
+	cacheTag(getUserDataCacheTag(claims.sub));
+
+	const initialName = claims.user_metadata?.name || "";
+	const initialEmail = claims.email || "";
 
 	return (
 		<div className="flex min-h-[calc(100vh-4rem)] justify-center p-6 pt-16 sm:items-center sm:pt-0">
