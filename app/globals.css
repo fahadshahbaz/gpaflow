@@ -244,7 +244,9 @@
 	.dashboard-shell:has([data-graduation-banner="visible"]) {
 		--banner-offset: 32px;
 	}
+}
 
+@layer components {
 	.t-dropdown {
 		position: absolute;
 		transform-origin: top left;
@@ -317,6 +319,7 @@
 
 	.t-acc-panel {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: 0fr;
 		transition: grid-template-rows var(--acc-collapse) var(--acc-ease);
 	}
