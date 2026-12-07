@@ -84,7 +84,7 @@ export function GradingGuideTab({ activeUniversity }: GradingGuideTabProps) {
 							{policy.calculation}. {policy.totalMarksNote}
 						</p>
 
-						<div className="overflow-hidden rounded-[12px] border border-slate-200/80 bg-white">
+						<div className="overflow-x-auto rounded-[12px] border border-slate-200/80 bg-white">
 							<table className="w-full border-collapse text-left text-xs">
 								<thead>
 									<tr className="border-b border-slate-100 bg-slate-50/80 font-semibold text-slate-500">

@@ -77,7 +77,7 @@ export default async function SupportedUniversitiesPage() {
 									<span className="block pl-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
 										Grade Point Equivalents
 									</span>
-									<div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+									<div className="overflow-x-auto rounded-xl border border-slate-100 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
 										<table className="w-full border-collapse text-left text-xs">
 											<thead>
 												<tr className="border-b border-slate-100 bg-slate-50 font-semibold tracking-wider text-slate-400 uppercase">
