@@ -60,41 +60,41 @@ export function DeleteSubjectDialog({
 
 	return (
 		<AlertDialog open={open} onOpenChange={onOpenChange}>
-			<AlertDialogContent className="rounded-2xl border-gray-200 bg-white">
-				<AlertDialogHeader className="space-y-1">
-					<AlertDialogTitle className="text-lg font-semibold text-gray-900">
+			<AlertDialogContent className="sm:max-w-[425px]">
+				<AlertDialogHeader className="place-items-start space-y-1 text-left">
+					<AlertDialogTitle className="text-base font-semibold text-slate-900">
 						Delete Subject
 					</AlertDialogTitle>
-					<AlertDialogDescription className="text-sm text-gray-500">
+					<AlertDialogDescription className="text-sm text-slate-500">
 						This action cannot be undone
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 
-				<div className="py-3">
-					<p className="text-sm text-gray-600">
+				<div className="space-y-3">
+					<p className="text-sm text-slate-600">
 						Are you sure you want to delete{" "}
-						<span className="font-medium text-gray-900">{subjectName}</span>? This will permanently
+						<span className="font-medium text-slate-900">{subjectName}</span>? This will permanently
 						remove this subject and recalculate your semester GPA.
 					</p>
 
 					{error && (
-						<div className="text-destructive animate-in fade-in slide-in-from-top-1 mt-3 text-sm duration-150">
+						<p className="animate-in fade-in slide-in-from-top-1 rounded-[10px] border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 duration-150">
 							{error}
-						</div>
+						</p>
 					)}
 				</div>
 
 				<AlertDialogFooter className="gap-2">
 					<AlertDialogCancel
 						disabled={loading}
-						className="h-9 rounded-xl border-gray-200 bg-white px-4 text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+						className="h-9 cursor-pointer rounded-[10px] border-slate-200/90 bg-white px-4 text-xs font-semibold text-slate-700 shadow-none hover:bg-slate-50 hover:text-slate-900"
 					>
 						Cancel
 					</AlertDialogCancel>
 					<AlertDialogAction
 						onClick={handleDelete}
 						disabled={loading}
-						className="bg-destructive hover:bg-destructive-600 text-destructive-foreground h-9 rounded-xl px-4 font-medium disabled:opacity-50"
+						className="h-9 cursor-pointer rounded-[10px] bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
 					>
 						{loading ? (
 							<span className="flex items-center gap-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,23 +60,16 @@ export function DeleteSemesterDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="rounded-2xl border-gray-200 bg-white sm:max-w-[425px]">
-				<DialogHeader>
-					<div className="flex items-center gap-3">
-						<div className="bg-destructive-50 border-destructive-100 flex h-10 w-10 items-center justify-center rounded-xl border">
-							<AlertTriangle className="text-destructive h-5 w-5" />
-						</div>
-						<div>
-							<DialogTitle className="text-xl font-semibold text-gray-900">
-								Delete Semester
-							</DialogTitle>
-						</div>
-					</div>
-					<DialogDescription className="pt-4 text-sm text-gray-500">
+			<DialogContent className="sm:max-w-[425px]">
+				<DialogHeader className="space-y-1">
+					<DialogTitle className="text-base font-semibold text-slate-900">
+						Delete Semester
+					</DialogTitle>
+					<DialogDescription className="pt-1 text-sm text-slate-500">
 						Are you sure you want to delete{" "}
-						<span className="font-medium text-gray-900">{semesterName}</span>?
+						<span className="font-medium text-slate-900">{semesterName}</span>?
 						{subjectCount > 0 && (
-							<span className="text-destructive mt-2 block text-xs">
+							<span className="mt-2 block text-xs text-rose-600">
 								This will also delete {subjectCount} subject
 								{subjectCount > 1 ? "s" : ""} associated with this semester.
 							</span>
@@ -84,17 +77,17 @@ export function DeleteSemesterDialog({
 					</DialogDescription>
 				</DialogHeader>
 				{error && (
-					<p className="text-destructive bg-destructive-50 border-destructive-100 rounded-lg border px-3 py-2 text-sm">
+					<p className="rounded-[10px] border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
 						{error}
 					</p>
 				)}
-				<DialogFooter className="gap-3 pt-2">
+				<DialogFooter className="gap-2 pt-1">
 					<Button
 						type="button"
-						variant="ghost"
+						variant="outline"
 						onClick={() => onOpenChange(false)}
 						disabled={loading}
-						className="rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+						className="h-9 cursor-pointer rounded-[10px] border-slate-200/90 bg-white px-4 text-xs font-semibold text-slate-700 shadow-none hover:bg-slate-50 hover:text-slate-900"
 					>
 						Cancel
 					</Button>
@@ -102,9 +95,9 @@ export function DeleteSemesterDialog({
 						type="button"
 						onClick={handleDelete}
 						disabled={loading}
-						className="bg-destructive hover:bg-destructive-600 text-destructive-foreground h-11 rounded-xl px-6 font-medium transition-all disabled:opacity-50"
+						className="h-9 cursor-pointer rounded-[10px] bg-rose-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
 					>
-						<Trash2 className="mr-2 h-4 w-4" />
+						<Trash2 className="mr-1.5 h-3.5 w-3.5" />
 						{loading ? "Deleting..." : "Delete"}
 					</Button>
 				</DialogFooter>

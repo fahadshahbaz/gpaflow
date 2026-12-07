@@ -81,10 +81,10 @@ export function AddSemesterDialog({
 		return (
 			<Button
 				disabled
-				className="flex h-9 items-center justify-center rounded-xl border border-slate-200/60 bg-slate-100 px-4 text-xs font-extrabold text-slate-400 opacity-50"
+				className="flex h-9 items-center justify-center rounded-[10px] border border-slate-200 bg-slate-100 px-4 text-xs font-bold text-slate-400 opacity-60"
 				title="Maximum of 8 semesters reached"
 			>
-				<Plus className="mr-1.5 h-4 w-4" />
+				<Plus className="mr-1.5 h-3.5 w-3.5" />
 				New Semester
 			</Button>
 		);
@@ -96,30 +96,32 @@ export function AddSemesterDialog({
 				<DialogTrigger asChild>
 					<Button
 						variant="skeuoPrimary"
-						className="flex h-9 cursor-pointer items-center justify-center rounded-xl px-4 text-xs font-extrabold"
+						className="flex h-9 cursor-pointer items-center justify-center rounded-[10px] px-4 text-xs font-bold"
 					>
-						<Plus className="mr-1.5 h-4 w-4" />
+						<Plus className="mr-1.5 h-3.5 w-3.5" />
 						New Semester
 					</Button>
 				</DialogTrigger>
 			)}
-			<DialogContent className="rounded-2xl border-gray-200 bg-white shadow-xl sm:max-w-105">
-				<DialogHeader>
-					<DialogTitle className="text-lg font-semibold text-gray-900">Create Semester</DialogTitle>
-					<DialogDescription className="text-sm text-gray-500">
-						Add a new semester to track your academic progress
+			<DialogContent className="sm:max-w-[425px]">
+				<DialogHeader className="space-y-1">
+					<DialogTitle className="text-base font-semibold text-slate-900">
+						Create Semester
+					</DialogTitle>
+					<DialogDescription className="text-sm text-slate-500">
+						Add a new semester to track your academic progress.
 					</DialogDescription>
 				</DialogHeader>
-				<form onSubmit={handleSubmit} className="space-y-4 pt-2">
+				<form onSubmit={handleSubmit} className="space-y-4">
 					<Field>
-						<FieldLabel className="mb-2 block text-sm font-medium text-gray-600">
+						<FieldLabel className="mb-1.5 block text-sm font-medium text-slate-700">
 							Semester Name
 						</FieldLabel>
 						<Input
 							placeholder="e.g. Semester 1, Fall 2024"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
-							className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-gray-900 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.06)] transition-colors placeholder:text-gray-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/10 focus:outline-none"
+							className="h-10 rounded-[10px] border border-slate-200/90 bg-white px-3 text-sm text-slate-800 shadow-none transition-colors placeholder:text-slate-400 focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/20"
 							disabled={loading}
 						/>
 						{error && (
@@ -128,13 +130,13 @@ export function AddSemesterDialog({
 							</div>
 						)}
 					</Field>
-					<DialogFooter className="gap-2 pt-2">
+					<DialogFooter className="gap-2 pt-1">
 						<Button
 							type="button"
-							variant="skeuoWhite"
+							variant="outline"
 							onClick={() => handleOpenChange(false)}
 							disabled={loading}
-							className="h-10 cursor-pointer rounded-xl px-4 text-xs font-bold"
+							className="h-9 cursor-pointer rounded-[10px] border-slate-200/90 bg-white px-4 text-xs font-semibold text-slate-700 shadow-none hover:bg-slate-50 hover:text-slate-900"
 						>
 							Cancel
 						</Button>
@@ -142,7 +144,7 @@ export function AddSemesterDialog({
 							type="submit"
 							variant="skeuoPrimary"
 							disabled={loading || !name.trim()}
-							className="h-10 cursor-pointer rounded-xl px-5 text-xs font-extrabold disabled:opacity-50"
+							className="h-9 cursor-pointer rounded-[10px] px-4 text-xs font-bold disabled:opacity-50"
 						>
 							{loading ? (
 								<span className="flex items-center gap-2">

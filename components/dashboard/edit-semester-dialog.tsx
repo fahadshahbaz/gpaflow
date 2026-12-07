@@ -1,7 +1,5 @@
 "use client";
 
-import { Pencil } from "lucide-react";
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,32 +67,25 @@ export function EditSemesterDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="rounded-2xl border-gray-200 bg-white sm:max-w-106.25">
-				<DialogHeader>
-					<div className="flex items-center gap-3">
-						<div className="bg-primary-50 border-primary-100 flex h-10 w-10 items-center justify-center rounded-xl border">
-							<Pencil className="text-primary h-5 w-5" />
-						</div>
-						<div>
-							<DialogTitle className="text-xl font-semibold text-gray-900">
-								Edit Semester
-							</DialogTitle>
-							<DialogDescription className="text-sm text-gray-500">
-								Update the name of this semester.
-							</DialogDescription>
-						</div>
-					</div>
+			<DialogContent className="sm:max-w-[425px]">
+				<DialogHeader className="space-y-1">
+					<DialogTitle className="text-base font-semibold text-slate-900">
+						Edit Semester
+					</DialogTitle>
+					<DialogDescription className="text-sm text-slate-500">
+						Update the name of this semester.
+					</DialogDescription>
 				</DialogHeader>
-				<form onSubmit={handleSubmit} className="space-y-5 pt-4">
+				<form onSubmit={handleSubmit} className="space-y-4">
 					<Field>
-						<FieldLabel className="mb-2 block text-sm font-medium text-gray-600">
+						<FieldLabel className="mb-1.5 block text-sm font-medium text-slate-700">
 							Semester Name
 						</FieldLabel>
 						<Input
 							placeholder="e.g. Semester 1, Fall 2024"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
-							className="bg-secondary/50 border-input text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 h-11 rounded-xl transition-colors focus:ring-2"
+							className="h-10 rounded-[10px] border border-slate-200/90 bg-white px-3 text-sm text-slate-800 shadow-none transition-colors placeholder:text-slate-400 focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/20"
 							disabled={loading}
 						/>
 						{error && (
@@ -103,13 +94,13 @@ export function EditSemesterDialog({
 							</div>
 						)}
 					</Field>
-					<DialogFooter className="gap-3">
+					<DialogFooter className="gap-2 pt-1">
 						<Button
 							type="button"
-							variant="skeuoWhite"
+							variant="outline"
 							onClick={() => onOpenChange(false)}
 							disabled={loading}
-							className="h-11 cursor-pointer rounded-xl px-5 text-xs font-bold"
+							className="h-9 cursor-pointer rounded-[10px] border-slate-200/90 bg-white px-4 text-xs font-semibold text-slate-700 shadow-none hover:bg-slate-50 hover:text-slate-900"
 						>
 							Cancel
 						</Button>
@@ -117,7 +108,7 @@ export function EditSemesterDialog({
 							type="submit"
 							variant="skeuoPrimary"
 							disabled={loading || !name.trim() || name === currentName}
-							className="h-11 cursor-pointer rounded-xl px-6 text-xs font-extrabold disabled:opacity-50"
+							className="h-9 cursor-pointer rounded-[10px] px-4 text-xs font-bold disabled:opacity-50"
 						>
 							{loading ? "Saving..." : "Save Changes"}
 						</Button>
