@@ -1,127 +1,183 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
-import { useLayoutEffect, useRef, useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { type AuthState, updateUserName } from "@/lib/supabase/auth";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+import type { UniversitySlug } from "@/types/grading";
+import { AcademicTab } from "./settings/academic-tab";
+import { GeneralTab } from "./settings/general-tab";
+import { GradingGuideTab } from "./settings/grading-guide-tab";
+import type { SettingsFormProps, SettingsTabId } from "./settings/shared";
 
-interface SettingsFormProps {
-	initialName: string;
-	initialEmail: string;
-}
+const SETTINGS_TABS: Array<{
+	id: SettingsTabId;
+	label: string;
+}> = [
+	{ id: "general", label: "General" },
+	{ id: "academic", label: "Academic" },
+	{ id: "grading", label: "Grading Guide" },
+];
 
-export function SettingsForm({ initialName, initialEmail }: SettingsFormProps) {
-	const [status, setStatus] = useState<AuthState>({});
-	const [isPending, startTransition] = useTransition();
-	const shouldResetStatus = useRef(false);
+export function SettingsForm({
+	initialName,
+	initialEmail,
+	initialUniversity = "numl",
+	initialTargetGpa = 3.5,
+}: SettingsFormProps) {
+	const [activeTab, setActiveTab] = useState<SettingsTabId>("general");
+	const [activeUniversity, setActiveUniversity] = useState<UniversitySlug>(initialUniversity);
+	const [targetGpa, setTargetGpa] = useState<number>(initialTargetGpa);
 
-	function handleSubmit(formData: FormData) {
-		setStatus({});
-		shouldResetStatus.current = false;
-		startTransition(async () => {
-			const result = await updateUserName({}, formData);
-			setStatus(result);
-			if (result.success) {
-				shouldResetStatus.current = true;
-			}
-		});
-	}
+	const tablistRef = useRef<HTMLElement>(null);
+	const [canScrollLeft, setCanScrollLeft] = useState(false);
+	const [canScrollRight, setCanScrollRight] = useState(false);
 
-	// Clear stale status message when Cache Components Activity hides this route
-	useLayoutEffect(() => {
-		return () => {
-			if (shouldResetStatus.current) {
-				shouldResetStatus.current = false;
-				setStatus({});
-			}
-		};
+	const updateScrollArrows = useCallback(() => {
+		const el = tablistRef.current;
+		if (!el) return;
+		const maxScrollLeft = el.scrollWidth - el.clientWidth;
+		setCanScrollLeft(el.scrollLeft > 2);
+		setCanScrollRight(maxScrollLeft - el.scrollLeft > 2);
 	}, []);
 
+	useEffect(() => {
+		const el = tablistRef.current;
+		if (!el) return;
+
+		updateScrollArrows();
+
+		const observer = new ResizeObserver(() => {
+			updateScrollArrows();
+		});
+		observer.observe(el);
+
+		return () => {
+			observer.disconnect();
+		};
+	}, [updateScrollArrows]);
+
+	function scrollTabsBy(delta: number) {
+		tablistRef.current?.scrollBy({ left: delta, behavior: "smooth" });
+	}
+
+	function handleTabKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) {
+		let nextIndex: number | null = null;
+		if (e.key === "ArrowRight") {
+			nextIndex = (currentIndex + 1) % SETTINGS_TABS.length;
+		} else if (e.key === "ArrowLeft") {
+			nextIndex = (currentIndex - 1 + SETTINGS_TABS.length) % SETTINGS_TABS.length;
+		} else if (e.key === "Home") {
+			nextIndex = 0;
+		} else if (e.key === "End") {
+			nextIndex = SETTINGS_TABS.length - 1;
+		}
+
+		if (nextIndex !== null) {
+			e.preventDefault();
+			const nextTab = SETTINGS_TABS[nextIndex];
+			setActiveTab(nextTab.id);
+			const nextEl = document.getElementById(`settings-tab-${nextTab.id}`);
+			nextEl?.focus();
+			nextEl?.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+		}
+	}
+
 	return (
-		<div className="mx-auto w-full max-w-xl">
-			{/* Settings Card */}
-			<div className="overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-sm">
-				{/* Avatar / Profile Header */}
-				<div className="flex flex-col items-center gap-5 border-b border-slate-100 p-6 text-center sm:flex-row sm:items-start sm:p-8 sm:text-left">
-					<div className="flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-blue-500/20 bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-sm">
-						<span className="text-3xl font-bold">
-							{initialName?.charAt(0)?.toUpperCase() ||
-								initialEmail?.charAt(0)?.toUpperCase() ||
-								"U"}
-						</span>
+		<div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+			{/* Page Title */}
+			<h1 className="text-3xl font-light text-slate-800">
+				<span className="font-medium">Settings</span>
+			</h1>
+
+			{/* Horizontal Pill Tabs (arrow controls appear only on overflow) */}
+			<div className="relative mt-5 mb-8">
+				{canScrollLeft && (
+					<div className="from-background via-background/95 pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r to-transparent pr-4">
+						<button
+							type="button"
+							onClick={() => scrollTabsBy(-140)}
+							aria-label="Scroll tabs left"
+							className="pointer-events-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none"
+						>
+							<ChevronLeft className="h-4 w-4" />
+						</button>
 					</div>
-					<div>
-						<h1 className="text-2xl font-bold text-slate-900">{initialName || "Your Profile"}</h1>
-						<p className="mt-1 text-sm text-slate-500">{initialEmail}</p>
-					</div>
-				</div>
+				)}
 
-				{/* Form Section */}
-				<div className="p-6 sm:p-8">
-					<form action={handleSubmit} className="space-y-6">
-						{/* Name Field */}
-						<div>
-							<label
-								htmlFor="name"
-								className="mb-2 block cursor-pointer text-sm font-semibold text-slate-700"
-							>
-								Display Name
-							</label>
-							<input
-								type="text"
-								id="name"
-								name="name"
-								defaultValue={initialName}
-								placeholder="Enter your display name"
-								className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 transition-all placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-							/>
-						</div>
-
-						{/* Email Field (Read-only) */}
-						<div>
-							<span className="mb-2 block text-sm font-semibold text-slate-700">Email Address</span>
-							<div className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500 opacity-80">
-								{initialEmail}
-							</div>
-							<p className="mt-2 text-xs font-medium text-slate-400">
-								Email address cannot be changed
-							</p>
-						</div>
-
-						{/* Status Messages */}
-						{status.error && (
-							<div className="animate-in fade-in slide-in-from-top-1 rounded-xl border border-rose-100 bg-rose-50 p-3.5 duration-200">
-								<p className="text-sm font-medium text-rose-600">{status.error}</p>
-							</div>
-						)}
-
-						{status.success && (
-							<div className="animate-in fade-in slide-in-from-top-1 flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3.5 duration-200">
-								<Check className="h-4 w-4 text-emerald-500" />
-								<p className="text-sm font-medium text-emerald-600">{status.success}</p>
-							</div>
-						)}
-
-						{/* Submit Button */}
-						<div className="pt-2">
-							<Button
-								type="submit"
-								variant="skeuoPrimary"
-								disabled={isPending}
-								className="h-11 w-full cursor-pointer rounded-xl text-sm font-bold"
-							>
-								{isPending ? (
-									<>
-										<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-										Saving...
-									</>
-								) : (
-									"Save Changes"
+				<nav
+					ref={tablistRef}
+					role="tablist"
+					aria-label="Settings sections"
+					onScroll={updateScrollArrows}
+					className="flex [scrollbar-width:none] gap-1.5 overflow-x-auto py-0.5 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+				>
+					{SETTINGS_TABS.map((tab, index) => {
+						const isActive = activeTab === tab.id;
+						return (
+							<button
+								key={tab.id}
+								id={`settings-tab-${tab.id}`}
+								type="button"
+								role="tab"
+								aria-selected={isActive}
+								aria-controls={`settings-panel-${tab.id}`}
+								tabIndex={isActive ? 0 : -1}
+								onClick={(e) => {
+									setActiveTab(tab.id);
+									e.currentTarget.scrollIntoView({
+										behavior: "smooth",
+										inline: "nearest",
+										block: "nearest",
+									});
+								}}
+								onKeyDown={(e) => handleTabKeyDown(e, index)}
+								className={cn(
+									"shrink-0 cursor-pointer rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none",
+									isActive
+										? "bg-slate-200/75 text-slate-900"
+										: "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
 								)}
-							</Button>
-						</div>
-					</form>
-				</div>
+							>
+								{tab.label}
+							</button>
+						);
+					})}
+				</nav>
+
+				{canScrollRight && (
+					<div className="from-background via-background/95 pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l to-transparent pl-4">
+						<button
+							type="button"
+							onClick={() => scrollTabsBy(140)}
+							aria-label="Scroll tabs right"
+							className="pointer-events-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-600 shadow-xs transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:outline-none"
+						>
+							<ChevronRight className="h-4 w-4" />
+						</button>
+					</div>
+				)}
+			</div>
+
+			{/* Single-Column Active Panel */}
+			<div
+				id={`settings-panel-${activeTab}`}
+				role="tabpanel"
+				aria-labelledby={`settings-tab-${activeTab}`}
+			>
+				{activeTab === "general" && (
+					<GeneralTab initialName={initialName} initialEmail={initialEmail} />
+				)}
+				{activeTab === "academic" && (
+					<AcademicTab
+						initialUniversity={activeUniversity}
+						initialTargetGpa={targetGpa}
+						onAcademicUpdated={(next) => {
+							if (next.university) setActiveUniversity(next.university);
+							if (next.targetGpa !== undefined) setTargetGpa(next.targetGpa);
+						}}
+					/>
+				)}
+				{activeTab === "grading" && <GradingGuideTab activeUniversity={activeUniversity} />}
 			</div>
 		</div>
 	);
