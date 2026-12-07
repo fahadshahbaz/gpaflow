@@ -52,7 +52,7 @@ function DialogContent({
 			<DialogPrimitive.Content
 				data-slot="dialog-content"
 				className={cn(
-					"bg-background data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-foreground/10 grid max-w-[calc(100%-2rem)] gap-6 rounded-xl p-6 text-sm ring-1 duration-100 sm:max-w-md fixed top-1/2 left-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2",
+					"data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 grid max-w-[calc(100%-2rem)] gap-5 rounded-[14px] border border-slate-200/90 bg-white p-6 text-sm shadow-[0_16px_40px_-12px_rgba(15,23,42,0.16)] duration-100 sm:max-w-md fixed top-1/2 left-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2 outline-none",
 					className,
 				)}
 				{...props}
@@ -60,7 +60,11 @@ function DialogContent({
 				{children}
 				{showCloseButton && (
 					<DialogPrimitive.Close data-slot="dialog-close" asChild>
-						<Button variant="ghost" className="absolute top-4 right-4" size="icon-sm">
+						<Button
+							variant="ghost"
+							className="absolute top-4 right-4 cursor-pointer rounded-[8px] text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+							size="icon-sm"
+						>
 							<X />
 							<span className="sr-only">Close</span>
 						</Button>
