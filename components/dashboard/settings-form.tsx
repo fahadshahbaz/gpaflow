@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { type AuthState, updateUserName } from "@/lib/supabase/auth";
@@ -12,7 +11,6 @@ interface SettingsFormProps {
 }
 
 export function SettingsForm({ initialName, initialEmail }: SettingsFormProps) {
-	const router = useRouter();
 	const [status, setStatus] = useState<AuthState>({});
 	const [isPending, startTransition] = useTransition();
 	const shouldResetStatus = useRef(false);
@@ -25,7 +23,6 @@ export function SettingsForm({ initialName, initialEmail }: SettingsFormProps) {
 			setStatus(result);
 			if (result.success) {
 				shouldResetStatus.current = true;
-				router.refresh();
 			}
 		});
 	}

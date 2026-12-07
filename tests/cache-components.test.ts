@@ -42,7 +42,11 @@ const defaultSemestersRows = [
 ];
 
 const state = {
+	ioCalls: 0,
 	cookiesCalls: 0,
+	createServerClientCalls: 0,
+	callOrder: [] as string[],
+	ioGate: null as Promise<void> | null,
 	getClaimsCalls: 0,
 	getUserCalls: 0,
 	cacheTagCalls: [] as string[][],
@@ -101,6 +105,7 @@ mock.module("next/headers", {
 	namedExports: {
 		cookies: async () => {
 			state.cookiesCalls++;
+			state.callOrder.push("cookies");
 			return {
 				getAll: () => [],
 				set: () => {},
@@ -126,6 +131,13 @@ mock.module("next/navigation", {
 
 mock.module("next/cache", {
 	namedExports: {
+		io: async () => {
+			state.ioCalls++;
+			state.callOrder.push("io");
+			if (state.ioGate) {
+				await state.ioGate;
+			}
+		},
 		cacheTag: (...tags: string[]) => {
 			state.cacheTagCalls.push(tags);
 		},
@@ -203,22 +215,26 @@ function createQueryBuilder(clientKind: "ssr" | "service", table: string) {
 
 mock.module("@supabase/ssr", {
 	namedExports: {
-		createServerClient: () => ({
-			auth: {
-				getClaims: async () => {
-					state.getClaimsCalls++;
-					return state.claimsResult;
+		createServerClient: () => {
+			state.createServerClientCalls++;
+			state.callOrder.push("createServerClient");
+			return {
+				auth: {
+					getClaims: async () => {
+						state.getClaimsCalls++;
+						return state.claimsResult;
+					},
+					getUser: async () => {
+						state.getUserCalls++;
+						return state.userResult;
+					},
+					updateUser: async () => state.updateUserResult,
+					refreshSession: async () => state.refreshSessionResult,
 				},
-				getUser: async () => {
-					state.getUserCalls++;
-					return state.userResult;
-				},
-				updateUser: async () => state.updateUserResult,
-				refreshSession: async () => state.refreshSessionResult,
-			},
-			from: (table: string) => createQueryBuilder("ssr", table),
-			rpc: async () => ({ data: { id: "sem-new", semester_number: 2 }, error: null }),
-		}),
+				from: (table: string) => createQueryBuilder("ssr", table),
+				rpc: async () => ({ data: { id: "sem-new", semester_number: 2 }, error: null }),
+			};
+		},
 	},
 });
 
@@ -231,6 +247,7 @@ mock.module("@supabase/supabase-js", {
 });
 
 const nextConfigModule = await import("@/next.config");
+const { createClient: createServerSupabaseClient } = await import("@/lib/supabase/server");
 const queries = await import("@/lib/supabase/queries");
 const mutations = await import("@/lib/supabase/mutations");
 const auth = await import("@/lib/supabase/auth");
@@ -244,7 +261,11 @@ const { TopNav } = await import("@/components/top-nav");
 
 describe("Ticket 05: Cache Components and streaming dashboard shell", () => {
 	beforeEach(() => {
+		state.ioCalls = 0;
 		state.cookiesCalls = 0;
+		state.createServerClientCalls = 0;
+		state.callOrder = [];
+		state.ioGate = null;
 		state.getClaimsCalls = 0;
 		state.getUserCalls = 0;
 		state.cacheTagCalls = [];
@@ -285,6 +306,25 @@ describe("Ticket 05: Cache Components and streaming dashboard shell", () => {
 		const config = nextConfigModule.default;
 		assert.equal(config.cacheComponents, true);
 		assert.equal(config.partialPrefetching, true);
+	});
+
+	it("awaits io() before reading cookies or constructing Supabase SSR client", async () => {
+		let releaseIo!: () => void;
+		state.ioGate = new Promise<void>((resolve) => {
+			releaseIo = resolve;
+		});
+
+		const clientPromise = createServerSupabaseClient();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		assert.equal(state.ioCalls, 1);
+		assert.equal(state.cookiesCalls, 0);
+		assert.equal(state.createServerClientCalls, 0);
+
+		releaseIo();
+		await clientPromise;
+
+		assert.deepEqual(state.callOrder, ["io", "cookies", "createServerClient"]);
 	});
 
 	it("verifies claims.sub unconditionally and caches queries behind primitive (userId, university) args", async () => {
@@ -362,7 +402,15 @@ describe("Ticket 05: Cache Components and streaming dashboard shell", () => {
 		assert.equal(gpaRes.success, "Target GPA updated");
 		const uniRes = await auth.updateUniversity("numl");
 		assert.equal(uniRes.success, "University updated");
-		assert.deepEqual(state.updateTagCalls, ["user-data:user-123", "user-data:user-123"]);
+		const nameForm = new FormData();
+		nameForm.set("name", "Ayesha Khan");
+		const nameRes = await auth.updateUserName({}, nameForm);
+		assert.equal(nameRes.success, "Name updated successfully");
+		assert.deepEqual(state.updateTagCalls, [
+			"user-data:user-123",
+			"user-data:user-123",
+			"user-data:user-123",
+		]);
 
 		// Failed updates must not invalidate cache tags
 		state.updateTagCalls = [];
@@ -404,10 +452,22 @@ describe("Ticket 05: Cache Components and streaming dashboard shell", () => {
 		assert.equal(state.getClaimsCalls, 0);
 		assert.equal(state.getUserCalls, 0);
 
-		// SettingsContent uses getUser() and never fetches Semesters or Stats
+		// SettingsContent uses getPrivateClaims() without calling remote getUser() or fetching Semesters/Stats
 		await sections.SettingsContent();
-		assert.equal(state.getUserCalls, 1);
+		assert.equal(state.getClaimsCalls, 1);
+		assert.equal(state.getUserCalls, 0);
 		assert.equal(state.dbCalls.length, 0);
+
+		const sessionSource = fs.readFileSync(
+			path.join(process.cwd(), "lib/supabase/session.ts"),
+			"utf8",
+		);
+		const sectionsSource = fs.readFileSync(
+			path.join(process.cwd(), "components/dashboard/dashboard-sections.tsx"),
+			"utf8",
+		);
+		assert.match(sessionSource, /["']use cache: private["']/);
+		assert.match(sectionsSource, /["']use cache: private["']/);
 
 		// DashboardTopNav enforces auth and onboarding and passes user metadata to TopNav
 		const topNavEl = (await sections.DashboardTopNav()) as React.ReactElement<{

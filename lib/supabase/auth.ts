@@ -228,10 +228,15 @@ export async function updateUserName(
 		return { error: "Unauthorized" };
 	}
 
-	const { error } = await updateMetadataAndRefresh(supabase, { name: name.trim() });
+	const { error, userId } = await updateMetadataAndRefresh(supabase, { name: name.trim() });
 
 	if (error) {
 		return { error };
+	}
+
+	const resolvedUserId = userId ?? user.id;
+	if (resolvedUserId) {
+		updateTag(getUserDataCacheTag(resolvedUserId));
 	}
 
 	return { success: "Name updated successfully" };
